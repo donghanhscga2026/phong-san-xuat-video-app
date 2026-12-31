@@ -38,7 +38,7 @@ label{font-size:13px;color:var(--muted)}table{width:100%;border-collapse:collaps
 <header>
   <span class="badge ok">ỨNG DỤNG THẬT V1 · VERCEL</span>
   <h1 style="margin-top:10px">🎬 Quản lý Phòng sản xuất video</h1>
-  <p class="muted">Ní bảo Leo → Leo chuyển Trưởng phòng video → Trưởng phòng quyết phân công/xoay hạn mức/QC → Leo tự động chuyển việc kèm gói nhất quán tới nhân sự, nhận báo cáo, chuyển lại Trưởng phòng và báo ní. Muse mới chỉ kết nối 1 lần với Leo.</p>
+  <p class="muted">Ứng dụng là trung tâm duy nhất: Leo/Trưởng phòng tạo việc, ứng dụng tự chỉ định theo hạn mức/reset/năng lực/độ quen; nhân sự Muse tự onboarding 1 lần, tự kéo hàng chờ, nhận/khóa việc, nộp Drive và báo hạn mức/QC trên ứng dụng. Không kết nối thủ công Muse↔Muse.</p>
   <p class="small muted" id="sessionInfo">Chưa đăng nhập vai trò.</p>
 </header>
 
@@ -58,6 +58,25 @@ label{font-size:13px;color:var(--muted)}table{width:100%;border-collapse:collaps
   <input id="loginPin" type="password" autocomplete="current-password">
   <button onclick="login()">Đăng nhập</button>
   <p class="small muted">PIN do chủ dự án cấu hình trong biến môi trường Vercel, không gửi qua chat.</p>
+  <hr style="border-color:var(--line)">
+  <h3>Nhân sự đăng nhập bằng PIN riêng</h3>
+  <label>Mã nhân sự</label><input id="staffLoginId" placeholder="video-16">
+  <label>PIN riêng</label><input id="staffLoginPin" type="password">
+  <button class="ghost" onclick="loginStaff()">Đăng nhập nhân sự</button>
+  <hr style="border-color:var(--line)">
+  <h3>Onboarding Muse nhân sự mới — 1 lần</h3>
+  <label>Mã mời onboarding</label><input id="onboardInvite">
+  <label>Mã nhân sự</label><input id="onboardId" placeholder="video-16">
+  <label>Tên</label><input id="onboardName" placeholder="Video 16">
+  <label>Tài khoản</label><input id="onboardAccount">
+  <label>Năng lực</label><input id="onboardSkills" placeholder="podcast, người thật">
+  <label>Nhân vật/chủ đề quen</label><input id="onboardFamiliarity">
+  <label>Hạn mức giây/7 ngày</label><input id="onboardQuota" type="number" value="120">
+  <label>Ngày reset</label><input id="onboardReset" type="date">
+  <label><input id="onboardVerified" type="checkbox" style="width:auto"> Hạn mức/reset đã xác minh</label><br>
+  <label><input id="onboardStandard" type="checkbox" style="width:auto"> Đã đọc Chuẩn video người thật v1 và Drive VIDEO MUSE</label><br>
+  <button onclick="registerStaff()">Tự đăng ký &amp; nhận PIN riêng</button>
+  <pre id="activationTemplate" class="small muted" style="white-space:pre-wrap"></pre>
 </div>
 
 <div id="app" class="hidden">
@@ -69,6 +88,7 @@ label{font-size:13px;color:var(--muted)}table{width:100%;border-collapse:collaps
   <button data-screen="library">Thư viện chuẩn</button>
   <button data-screen="report">Báo cáo</button>
   <button data-screen="decisions">Chờ ní quyết</button>
+  <button data-screen="queue">Hàng chờ của tôi</button>
   <button class="ghost" onclick="logout()">Đăng xuất</button>
 </nav>
 <main>
@@ -77,7 +97,7 @@ label{font-size:13px;color:var(--muted)}table{width:100%;border-collapse:collaps
     <div class="grid cols" style="margin-top:16px">
       <div class="card"><h3>⚠️ Chờ ní quyết</h3><div id="dashDecisions"></div></div>
       <div class="card"><h3>👥 Hạn mức còn lại</h3><div id="dashQuota"></div></div>
-      <div class="card"><h3>📨 Hàng chờ Leo chuyển việc</h3><div id="dashDispatch"></div></div>
+      <div class="card"><h3>📨 Hàng chờ ứng dụng chỉ định</h3><div id="dashDispatch"></div></div>
     </div>
   </section>
 
@@ -100,10 +120,10 @@ label{font-size:13px;color:var(--muted)}table{width:100%;border-collapse:collaps
 
   <section id="screen-staff">
     <h2>Nhân sự &amp; hạn mức</h2>
-    <p class="muted small">Hạn mức chưa xác minh không phải sổ thật. Muse mới chỉ kết nối 1 lần với Leo và khai báo hồ sơ/hạn mức/ngày reset tại đây để vào vòng phân công; không kết nối thủ công với Trưởng phòng hay từng nhân sự.</p>
+    <p class="muted small">Hạn mức chưa xác minh không phải sổ thật. Muse mới tự onboarding 1 lần trên ứng dụng, nhận PIN riêng và tự kéo hàng chờ; không kết nối thủ công với Leo, Trưởng phòng hay từng nhân sự.</p>
     <div class="grid cols" id="staffGrid"></div>
     <div class="card" style="margin-top:16px">
-      <h3>Khai báo Muse nhân sự mới (chỉ kết nối với Leo)</h3>
+      <h3>Khai báo Muse nhân sự mới trên ứng dụng trung tâm</h3>
       <label>Mã nhân sự</label><input id="newStaffId" placeholder="video-16">
       <label>Tên</label><input id="newStaffName" placeholder="Video 16">
       <label>Năng lực</label><input id="newStaffSkills" placeholder="podcast, người thật">
@@ -139,6 +159,13 @@ label{font-size:13px;color:var(--muted)}table{width:100%;border-collapse:collaps
       <div class="card"><h3>Tổng hợp</h3><div id="reportSummary"></div></div>
       <div class="card"><h3>QuotaLog gần nhất</h3><div id="reportQuota"></div></div>
     </div>
+  </section>
+
+  <section id="screen-queue">
+    <h2>Hàng chờ việc của nhân sự</h2>
+    <p class="muted small">Nhân sự tự kéo việc được chỉ định, nhận/khóa việc, nộp Drive và báo giây dùng/còn/reset + QC ngay tại đây.</p>
+    <button onclick="loadQueue()">Tải hàng chờ của tôi</button>
+    <div class="grid cols" id="queueGrid" style="margin-top:16px"></div>
   </section>
 
   <section id="screen-decisions">
@@ -182,7 +209,7 @@ function showScreen(name){
 document.querySelectorAll("#tabs button[data-screen]").forEach(b=>b.onclick=()=>showScreen(b.dataset.screen));
 const staffName=id=>(state.staff.find(s=>s.id===id)||{}).name||"Chưa phân công";
 const remaining=s=>Math.max(0,s.quotaSeconds-s.usedSeconds);
-const dispatchLabels={awaiting_leo_dispatch:"⏳ Chờ Leo chuyển việc",dispatched_to_staff:"📨 Leo đã chuyển cho nhân sự",staff_reported:"📥 Nhân sự đã báo cáo cho Leo",returned_to_head:"↩️ Leo đã chuyển báo cáo cho Trưởng phòng",reported_to_owner:"✅ Leo đã báo ní kết quả"};
+const dispatchLabels={awaiting_leo_dispatch:"⏳ Chờ Leo chuyển việc",dispatched_to_staff:"📨 Leo đã chuyển cho nhân sự",claimed_by_staff:"🔒 Nhân sự đã tự nhận/khóa việc",staff_reported:"📥 Nhân sự đã báo cáo cho Leo",returned_to_head:"↩️ Leo đã chuyển báo cáo cho Trưởng phòng",reported_to_owner:"✅ Leo đã báo ní kết quả"};
 const quotaLabel=s=>s.quotaVerified?`còn ${remaining(s)}/${s.quotaSeconds}s`:"hạn mức chưa xác minh";
 function jobCard(j){
   return `<div class="job" onclick="selectJob(${j.id})"><b>${esc(j.title)}</b>
@@ -197,7 +224,7 @@ function renderAll(){
     .map(([l,n])=>`<div class="card"><div class="label">${l}</div><div class="num">${n}</div></div>`).join("");
   $("#dashDecisions").innerHTML=pending.map(jobCard).join("")||"<p class='muted'>Không có việc chờ quyết.</p>";
   $("#dashQuota").innerHTML=state.staff.map(s=>`<p><b>${esc(s.name)}</b> — ${quotaLabel(s)}${s.quotaVerified?`<div class="bar"><i style="width:${s.quotaSeconds?Math.round(s.usedSeconds/s.quotaSeconds*100):0}%"></i></div>`:""}</p>`).join("");
-  $("#dashDispatch").innerHTML=state.jobs.filter(j=>j.dispatchStatus==="awaiting_leo_dispatch").map(jobCard).join("")||"<p class='muted'>Không có việc chờ Leo chuyển.</p>";
+  $("#dashDispatch").innerHTML=state.jobs.filter(j=>j.dispatchStatus==="awaiting_leo_dispatch").map(jobCard).join("")||"<p class='muted'>Không có việc chờ nhân sự tự kéo.</p>";
   $("#board").innerHTML=state.pipeline.map((p,i)=>{
     const jobs=state.jobs.filter(j=>j.stage===i+1);
     return `<div class="col"><h4>${i+1}. ${esc(p)}</h4><div class="meta">${jobs.length} việc</div>
@@ -207,7 +234,7 @@ function renderAll(){
     <p class="small muted">${esc(s.roleTitle)} · ${esc(s.dept)}</p>
     <p><span class="badge ${remaining(s)?"ok":"warn"}">${esc(s.status)}</span></p>
     <p class="small">${s.quotaVerified?`Hạn mức ${s.quotaSeconds}s/7 ngày · Đã dùng ${s.usedSeconds}s · Còn ${remaining(s)}s`:"⚠️ Hạn mức chưa xác minh — số seed không phải sổ thật"}<br>
-    Kết nối trung tâm: Leo · Reset: ${esc(s.resetDate||"chưa xác minh")} · Chuẩn v1: ${s.learnedStandard?"✅":"—"} · Drive: ${s.driveAccess?"✅":"—"}<br>
+    Trung tâm: ứng dụng · Reset: ${esc(s.resetDate||"chưa xác minh")} · Chuẩn v1: ${s.learnedStandard?"✅":"—"} · Drive: ${s.driveAccess?"✅":"—"}<br>
     Năng lực: ${esc((s.skills||[]).join(", "))}<br>Độ quen: ${esc((s.familiarityTags||[]).join(", "))}</p>
     <p class="small muted">${esc(s.note)}</p></div>`).join("");
   $("#quotaStaff").innerHTML=state.staff.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
@@ -311,6 +338,72 @@ async function recordDecision(id){
   try{
     await api("recordDecision",{jobId:id,decision:$("#decision-"+id).value});
     toast("Đã ghi quyết định của ní"); await load();
+  }catch(e){toast(e.message)}
+}
+async function loginStaff(){
+  try{
+    const res=await fetch("/api/app",{method:"POST",headers:{"content-type":"application/json"},
+      body:JSON.stringify({action:"loginStaff",staffId:$("#staffLoginId").value,pin:$("#staffLoginPin").value})});
+    const data=await res.json(); if(!res.ok) throw new Error(data.error||"Đăng nhập thất bại");
+    token=data.token; role=data.role;
+    sessionStorage.setItem("videoRoomToken",token); sessionStorage.setItem("videoRoomRole",role);
+    await load(); showScreen("queue"); await loadQueue();
+  }catch(e){toast(e.message)}
+}
+async function registerStaff(){
+  try{
+    const res=await fetch("/api/app",{method:"POST",headers:{"content-type":"application/json"},
+      body:JSON.stringify({action:"registerStaff",args:{
+        inviteCode:$("#onboardInvite").value,id:$("#onboardId").value,name:$("#onboardName").value,
+        account:$("#onboardAccount").value,skills:splitTags($("#onboardSkills").value),
+        familiarityTags:splitTags($("#onboardFamiliarity").value),
+        quotaSeconds:Number($("#onboardQuota").value||120),resetDate:$("#onboardReset").value||null,
+        quotaVerified:$("#onboardVerified").checked,learnedStandard:$("#onboardStandard").checked,
+        driveAccess:$("#onboardStandard").checked}})});
+    const data=await res.json(); if(!res.ok) throw new Error(data.error||"Onboarding thất bại");
+    token=data.token; role="staff";
+    sessionStorage.setItem("videoRoomToken",token); sessionStorage.setItem("videoRoomRole",role);
+    $("#activationTemplate").textContent=
+`KÍCH HOẠT 1 LẦN — dán vào Muse nhân sự:
+Bạn là nhân sự video ${data.staffId}. Mã PIN riêng: ${data.pin}
+Ứng dụng trung tâm: ${location.origin}/
+Hãy đặt lịch kiểm tra hàng chờ của chính bạn trên ứng dụng này, tự nhận/khóa việc được chỉ định, đọc gói nhất quán + Chuẩn v1 + Drive, tạo video, nộp Drive, rồi báo giây dùng/còn/reset + link/thời lượng/QC trên ứng dụng. Không cần kết nối thủ công với Leo hay Trưởng phòng.`;
+    toast("Onboarding xong, PIN riêng: "+data.pin);
+    await load(); showScreen("queue"); await loadQueue();
+  }catch(e){toast(e.message)}
+}
+async function loadQueue(){
+  try{
+    const data=await api("myQueue",{});
+    $("#queueGrid").innerHTML=data.jobs.map(j=>`<div class="card">
+      <span class="badge">${esc(dispatchLabels[j.dispatchStatus]||j.dispatchStatus||"Chờ tự kéo")}</span>
+      <h3>${esc(j.title)}</h3>
+      <p class="small muted">Bước ${j.stage}/8 · ${esc(j.assignmentReason||"")}</p>
+      <p class="small"><b>Brief:</b> ${esc(j.brief||"")}</p>
+      <p class="small"><b>Gói nhất quán:</b> ${esc(JSON.stringify(j.consistencyPack||{}))}</p>
+      <button onclick="claimJob(${j.id})">Nhận &amp; khóa việc</button>
+      <label>Link Drive</label><input id="reportDrive-${j.id}" value="${esc(j.driveLink||"")}">
+      <label>Tên file Drive</label><input id="reportFile-${j.id}">
+      <label>Thời lượng thực tế</label><input id="reportDuration-${j.id}">
+      <label>Giây hạn mức đã dùng</label><input id="reportSeconds-${j.id}" type="number" value="0">
+      <label>Ngày reset</label><input id="reportReset-${j.id}" type="date">
+      <label>QC</label><textarea id="reportQc-${j.id}" rows="2"></textarea>
+      <button onclick="reportJob(${j.id})">Báo cáo nộp bài &amp; hạn mức</button>
+    </div>`).join("")||"<p class='muted'>Chưa có việc được chỉ định cho bạn.</p>";
+  }catch(e){toast(e.message)}
+}
+async function claimJob(id){
+  try{await api("claimJob",{jobId:id});toast("Đã nhận và khóa việc");await load();showScreen("queue");await loadQueue();}
+  catch(e){toast(e.message)}
+}
+async function reportJob(id){
+  try{
+    const r=await api("reportJob",{jobId:id,driveLink:$("#reportDrive-"+id).value,
+      driveFileName:$("#reportFile-"+id).value,actualDuration:$("#reportDuration-"+id).value,
+      secondsUsed:Number($("#reportSeconds-"+id).value||0),resetDate:$("#reportReset-"+id).value||null,
+      qcNotes:$("#reportQc-"+id).value});
+    toast("Đã báo cáo. Còn "+r.remainingSeconds+"s, reset "+(r.resetDate||"chưa xác minh"));
+    await load();showScreen("queue");await loadQueue();
   }catch(e){toast(e.message)}
 }
 if(token) load().catch(()=>{sessionStorage.clear()});
