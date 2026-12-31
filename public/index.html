@@ -38,7 +38,7 @@ label{font-size:13px;color:var(--muted)}table{width:100%;border-collapse:collaps
 <header>
   <span class="badge ok">ỨNG DỤNG THẬT V1 · VERCEL</span>
   <h1 style="margin-top:10px">🎬 Quản lý Phòng sản xuất video</h1>
-  <p class="muted">Ní chỉ bảo Leo → Leo chuyển Trưởng phòng video Trợ lý 10 → Trưởng phòng tự phân phối cho nhân sự còn hạn mức. Gói nhất quán đi theo việc khi chuyển người.</p>
+  <p class="muted">Ní bảo Leo → Leo chuyển Trưởng phòng video → Trưởng phòng quyết phân công/xoay hạn mức/QC → Leo tự động chuyển việc kèm gói nhất quán tới nhân sự, nhận báo cáo, chuyển lại Trưởng phòng và báo ní. Muse mới chỉ kết nối 1 lần với Leo.</p>
   <p class="small muted" id="sessionInfo">Chưa đăng nhập vai trò.</p>
 </header>
 
@@ -77,6 +77,7 @@ label{font-size:13px;color:var(--muted)}table{width:100%;border-collapse:collaps
     <div class="grid cols" style="margin-top:16px">
       <div class="card"><h3>⚠️ Chờ ní quyết</h3><div id="dashDecisions"></div></div>
       <div class="card"><h3>👥 Hạn mức còn lại</h3><div id="dashQuota"></div></div>
+      <div class="card"><h3>📨 Hàng chờ Leo chuyển việc</h3><div id="dashDispatch"></div></div>
     </div>
   </section>
 
@@ -99,8 +100,19 @@ label{font-size:13px;color:var(--muted)}table{width:100%;border-collapse:collaps
 
   <section id="screen-staff">
     <h2>Nhân sự &amp; hạn mức</h2>
-    <p class="muted small">Số giây seed ban đầu cần đối chiếu sổ thật. Mọi ghi/hoàn giây đều vào QuotaLog.</p>
+    <p class="muted small">Hạn mức chưa xác minh không phải sổ thật. Muse mới chỉ kết nối 1 lần với Leo và khai báo hồ sơ/hạn mức/ngày reset tại đây để vào vòng phân công; không kết nối thủ công với Trưởng phòng hay từng nhân sự.</p>
     <div class="grid cols" id="staffGrid"></div>
+    <div class="card" style="margin-top:16px">
+      <h3>Khai báo Muse nhân sự mới (chỉ kết nối với Leo)</h3>
+      <label>Mã nhân sự</label><input id="newStaffId" placeholder="video-16">
+      <label>Tên</label><input id="newStaffName" placeholder="Video 16">
+      <label>Năng lực</label><input id="newStaffSkills" placeholder="podcast, người thật">
+      <label>Nhân vật/chủ đề quen</label><input id="newStaffFamiliarity">
+      <div class="grid cols"><div><label>Hạn mức giây/7 ngày</label><input id="newStaffQuota" type="number" value="120"></div>
+      <div><label>Ngày reset</label><input id="newStaffReset" type="date"></div></div>
+      <label><input id="newStaffVerified" type="checkbox" style="width:auto"> Hạn mức/ngày reset đã xác minh chính xác</label><br>
+      <button onclick="addStaff()">Thêm vào vòng phân công</button>
+    </div>
     <div class="card" style="margin-top:16px">
       <h3>Ghi tiêu thụ / hoàn hạn mức</h3>
       <label>Nhân sự</label><select id="quotaStaff"></select>
@@ -170,10 +182,12 @@ function showScreen(name){
 document.querySelectorAll("#tabs button[data-screen]").forEach(b=>b.onclick=()=>showScreen(b.dataset.screen));
 const staffName=id=>(state.staff.find(s=>s.id===id)||{}).name||"Chưa phân công";
 const remaining=s=>Math.max(0,s.quotaSeconds-s.usedSeconds);
+const dispatchLabels={awaiting_leo_dispatch:"⏳ Chờ Leo chuyển việc",dispatched_to_staff:"📨 Leo đã chuyển cho nhân sự",staff_reported:"📥 Nhân sự đã báo cáo cho Leo",returned_to_head:"↩️ Leo đã chuyển báo cáo cho Trưởng phòng",reported_to_owner:"✅ Leo đã báo ní kết quả"};
+const quotaLabel=s=>s.quotaVerified?`còn ${remaining(s)}/${s.quotaSeconds}s`:"hạn mức chưa xác minh";
 function jobCard(j){
   return `<div class="job" onclick="selectJob(${j.id})"><b>${esc(j.title)}</b>
   <div class="meta">👤 ${esc(staffName(j.staffId))}<br>⏱️ ${esc(j.targetDuration||j.estimatedSeconds+" giây")}<br>
-  ${j.needsDecision?"📌 "+esc(j.decisionNeeded):""}<br>${esc(j.assignmentReason||"")}</div></div>`;
+  ${j.needsDecision?"📌 "+esc(j.decisionNeeded):""}<br>${esc(dispatchLabels[j.dispatchStatus]||"⏳ Chờ Leo chuyển việc")}<br>${esc(j.assignmentReason||"")}</div></div>`;
 }
 function renderAll(){
   const pending=state.jobs.filter(j=>j.needsDecision), done=state.jobs.filter(j=>j.stage===8);
@@ -182,8 +196,8 @@ function renderAll(){
     ["Đang chạy",state.jobs.length-done.length],["Giây còn lại",left+"s"]]
     .map(([l,n])=>`<div class="card"><div class="label">${l}</div><div class="num">${n}</div></div>`).join("");
   $("#dashDecisions").innerHTML=pending.map(jobCard).join("")||"<p class='muted'>Không có việc chờ quyết.</p>";
-  $("#dashQuota").innerHTML=state.staff.map(s=>`<p><b>${esc(s.name)}</b> — còn ${remaining(s)}/${s.quotaSeconds}s
-    <div class="bar"><i style="width:${s.quotaSeconds?Math.round(s.usedSeconds/s.quotaSeconds*100):0}%"></i></div></p>`).join("");
+  $("#dashQuota").innerHTML=state.staff.map(s=>`<p><b>${esc(s.name)}</b> — ${quotaLabel(s)}${s.quotaVerified?`<div class="bar"><i style="width:${s.quotaSeconds?Math.round(s.usedSeconds/s.quotaSeconds*100):0}%"></i></div>`:""}</p>`).join("");
+  $("#dashDispatch").innerHTML=state.jobs.filter(j=>j.dispatchStatus==="awaiting_leo_dispatch").map(jobCard).join("")||"<p class='muted'>Không có việc chờ Leo chuyển.</p>";
   $("#board").innerHTML=state.pipeline.map((p,i)=>{
     const jobs=state.jobs.filter(j=>j.stage===i+1);
     return `<div class="col"><h4>${i+1}. ${esc(p)}</h4><div class="meta">${jobs.length} việc</div>
@@ -192,8 +206,8 @@ function renderAll(){
   $("#staffGrid").innerHTML=state.staff.map(s=>`<div class="card"><h3>${esc(s.name)}</h3>
     <p class="small muted">${esc(s.roleTitle)} · ${esc(s.dept)}</p>
     <p><span class="badge ${remaining(s)?"ok":"warn"}">${esc(s.status)}</span></p>
-    <p class="small">Hạn mức ${s.quotaSeconds}s/7 ngày · Đã dùng ${s.usedSeconds}s · Còn ${remaining(s)}s<br>
-    Reset: ${esc(s.resetDate||"chưa ghi")} · Chuẩn v1: ${s.learnedStandard?"✅":"—"} · Drive: ${s.driveAccess?"✅":"—"}<br>
+    <p class="small">${s.quotaVerified?`Hạn mức ${s.quotaSeconds}s/7 ngày · Đã dùng ${s.usedSeconds}s · Còn ${remaining(s)}s`:"⚠️ Hạn mức chưa xác minh — số seed không phải sổ thật"}<br>
+    Kết nối trung tâm: Leo · Reset: ${esc(s.resetDate||"chưa xác minh")} · Chuẩn v1: ${s.learnedStandard?"✅":"—"} · Drive: ${s.driveAccess?"✅":"—"}<br>
     Năng lực: ${esc((s.skills||[]).join(", "))}<br>Độ quen: ${esc((s.familiarityTags||[]).join(", "))}</p>
     <p class="small muted">${esc(s.note)}</p></div>`).join("");
   $("#quotaStaff").innerHTML=state.staff.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
@@ -234,7 +248,10 @@ function renderDetail(){
     <label>QC</label><textarea id="dQc" rows="3">${esc(j.qcNotes)}</textarea>
     <label>Tên file Drive</label><input id="dDriveName" value="${esc(j.driveFileName)}">
     <label>Link Drive</label><input id="dDriveLink" value="${esc(j.driveLink)}">
-    <button onclick="saveJob()">Lưu chi tiết việc</button></div>
+    <label>Trạng thái chuyển việc qua Leo</label><select id="dDispatch">${Object.entries(dispatchLabels).map(([v,l])=>`<option value="${v}" ${j.dispatchStatus===v?"selected":""}>${l}</option>`).join("")}</select>
+    <button onclick="saveJob()">Lưu chi tiết việc</button>
+    <h3>Lịch sử chuyển người</h3>${(j.assignmentHistory||[]).map(h=>`<p class="small">${esc(h.fromStaffId?staffName(h.fromStaffId)+" → ":"")}${esc(staffName(h.staffId))} — ${esc(h.reason||"")}</p>`).join("")||"<p class='small muted'>Chưa chuyển người.</p>"}
+    <h3>Báo cáo hạn mức của việc</h3>${state.quotaLogs.filter(q=>Number(q.job_id)===j.id).map(q=>`<p class="small">${esc(staffName(q.staff_id))}: ${q.seconds}s — ${esc(q.note)}</p>`).join("")||"<p class='small muted'>Chưa có lượt tạo/ghi hạn mức cho việc này.</p>"}</div>
    <div class="card"><h3>🎒 Gói nhất quán đi theo việc</h3>
     ${[["characterReference","Ảnh tham chiếu nhân vật"],["originalBrief","Brief nguyên văn"],
        ["scriptStoryboard","Kịch bản/phân cảnh"],["standardPrompt","Prompt chuẩn"],
@@ -266,8 +283,21 @@ async function saveJob(){
     await api("updateJob",{job:{...j,staffId:$("#dStaff").value,stage:Number($("#dStage").value),
       brief:$("#dBrief").value,docLinks:$("#dDocs").value,scenePlan:$("#dScenes").value,
       qcNotes:$("#dQc").value,driveFileName:$("#dDriveName").value,driveLink:$("#dDriveLink").value,
-      consistencyPack:pack}});
+      consistencyPack:pack,dispatchStatus:$("#dDispatch").value}});
     toast("Đã lưu việc và gói nhất quán"); await load();
+  }catch(e){toast(e.message)}
+}
+async function addStaff(){
+  try{
+    await api("saveStaff",{staff:{id:$("#newStaffId").value,name:$("#newStaffName").value,
+      roleTitle:"Nhân sự sản xuất",dept:"Sản xuất",status:"Sẵn sàng nhận việc qua Leo",
+      quotaSeconds:Number($("#newStaffQuota").value||0),usedSeconds:0,
+      resetDate:$("#newStaffReset").value||null,quotaVerified:$("#newStaffVerified").checked,
+      connectionHub:"Leo",learnedStandard:false,driveAccess:false,
+      skills:splitTags($("#newStaffSkills").value),
+      familiarityTags:splitTags($("#newStaffFamiliarity").value),
+      note:"Muse mới chỉ kết nối với Leo"}});
+    toast("Đã thêm nhân sự vào vòng phân công"); await load();
   }catch(e){toast(e.message)}
 }
 async function logQuota(){

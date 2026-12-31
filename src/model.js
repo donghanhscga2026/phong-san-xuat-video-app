@@ -2,6 +2,14 @@
 
 /** Mô hình dữ liệu lõi của ứng dụng quản lý Phòng sản xuất video v1. */
 
+const DISPATCH_STATUSES = Object.freeze({
+  awaiting_leo_dispatch: "Chờ Leo chuyển việc",
+  dispatched_to_staff: "Leo đã chuyển cho nhân sự",
+  staff_reported: "Nhân sự đã báo cáo cho Leo",
+  returned_to_head: "Leo đã chuyển báo cáo cho Trưởng phòng",
+  reported_to_owner: "Leo đã báo ní kết quả",
+});
+
 const PIPELINE = Object.freeze([
   "Nhận yêu cầu",
   "Phân công",
@@ -28,6 +36,7 @@ const SEED_STAFF = Object.freeze([
     role: "Trưởng phòng video",
     status: "Dừng tự tạo video — chờ reset",
     quotaSeconds: 150,
+    quotaVerified: false,
     usedSeconds: 150, // Số khởi tạo, cần đối chiếu sổ thật.
     resetDate: "2027-01-06",
     learnedStandardV1: true,
@@ -41,6 +50,7 @@ const SEED_STAFF = Object.freeze([
     role: "Nhân sự sản xuất",
     status: "Đang có việc chờ ní quyết",
     quotaSeconds: 150,
+    quotaVerified: false,
     usedSeconds: 60, // Số khởi tạo, cần đối chiếu sổ thật.
     resetDate: null,
     learnedStandardV1: true,
@@ -54,6 +64,7 @@ const SEED_STAFF = Object.freeze([
     role: "Nhân sự sản xuất",
     status: "Đang có việc chờ ní quyết",
     quotaSeconds: 120,
+    quotaVerified: false,
     usedSeconds: 35, // Số khởi tạo, cần đối chiếu sổ thật.
     resetDate: null,
     learnedStandardV1: true,
@@ -67,6 +78,7 @@ const SEED_STAFF = Object.freeze([
     role: "Nhân sự sản xuất",
     status: "Đang có việc chờ ní quyết",
     quotaSeconds: 120,
+    quotaVerified: false,
     usedSeconds: 12, // Số khởi tạo, cần đối chiếu sổ thật.
     resetDate: null,
     learnedStandardV1: true,
@@ -206,6 +218,7 @@ function autoAssign(staffList, job, today = new Date()) {
 }
 
 module.exports = {
+  DISPATCH_STATUSES,
   PIPELINE,
   ROLES,
   SEED_STAFF,

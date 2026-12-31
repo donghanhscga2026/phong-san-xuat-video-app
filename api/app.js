@@ -59,14 +59,14 @@ function seedState() {
     {
       id: "tro-ly-10", name: "Trợ lý 10", roleTitle: "Trưởng phòng video",
       dept: "Điều hành phòng · QC · Phân việc", status: "Dừng tự tạo video — chờ reset",
-      quotaSeconds: 150, usedSeconds: 150, resetDate: "2027-01-06",
+      quotaSeconds: 150, usedSeconds: 150, resetDate: "2027-01-06", quotaVerified: false, connectionHub: "Leo",
       learnedStandard: true, driveAccess: true, skills: ["điều hành", "qc"],
       familiarityTags: [], note: "Số giây đã dùng là số khởi tạo, cần đối chiếu sổ thật.",
     },
     {
       id: "video-13", name: "Video 13", roleTitle: "Nhân sự sản xuất",
       dept: "Sản xuất · Podcast", status: "Đang có việc chờ ní quyết",
-      quotaSeconds: 150, usedSeconds: 60, resetDate: null,
+      quotaSeconds: 150, usedSeconds: 60, resetDate: null, quotaVerified: false, connectionHub: "Leo",
       learnedStandard: true, driveAccess: true, skills: ["podcast", "sản phẩm"],
       familiarityTags: ["podcast", "Reliz Device Tiens"],
       note: "Số giây đã dùng là số khởi tạo, cần đối chiếu sổ thật.",
@@ -74,7 +74,7 @@ function seedState() {
     {
       id: "video-14", name: "Video 14", roleTitle: "Nhân sự sản xuất",
       dept: "Sản xuất · Video người thật", status: "Đang có việc chờ ní quyết",
-      quotaSeconds: 120, usedSeconds: 35, resetDate: null,
+      quotaSeconds: 120, usedSeconds: 35, resetDate: null, quotaVerified: false, connectionHub: "Leo",
       learnedStandard: true, driveAccess: true, skills: ["người thật", "sinh nhật"],
       familiarityTags: ["váy trắng", "chị Hải Bình"],
       note: "Số giây đã dùng là số khởi tạo, cần đối chiếu sổ thật.",
@@ -82,7 +82,7 @@ function seedState() {
     {
       id: "video-15", name: "Video 15", roleTitle: "Nhân sự sản xuất",
       dept: "Sản xuất · Nội dung số học", status: "Đang có việc chờ ní quyết",
-      quotaSeconds: 120, usedSeconds: 12, resetDate: null,
+      quotaSeconds: 120, usedSeconds: 12, resetDate: null, quotaVerified: false, connectionHub: "Leo",
       learnedStandard: true, driveAccess: true, skills: ["nội dung số học"],
       familiarityTags: ["biển số nhà"],
       note: "Số giây đã dùng là số khởi tạo, cần đối chiếu sổ thật.",
@@ -114,7 +114,7 @@ function seedState() {
       scriptStoryboard: "", standardPrompt: "", voiceDialogue: "", captions: "",
       style: "Theo Chuẩn video người thật v1", qcNotes: "Chờ ní quyết",
     },
-    assignmentReason: "Dữ liệu đội hiện tại khi khởi tạo v1",
+    assignmentReason: "Dữ liệu đội hiện tại khi khởi tạo v1", dispatchStatus: "returned_to_head", assignmentHistory: [],
     revisionCount: 0, createdAt: now, updatedAt: now,
   }));
   return {
@@ -161,7 +161,15 @@ async function loadState() {
     return state;
   }
   const text = await new Response(file.stream).text();
-  return JSON.parse(text);
+  const state = JSON.parse(text);
+  state.staff = (state.staff || []).map((item) => ({
+    quotaVerified: false, connectionHub: "Leo", ...item,
+  }));
+  state.jobs = (state.jobs || []).map((item) => ({
+    dispatchStatus: item.needsDecision ? "returned_to_head" : "awaiting_leo_dispatch",
+    assignmentHistory: [], ...item,
+  }));
+  return state;
 }
 
 async function saveState(state) {
@@ -243,7 +251,9 @@ async function handleAction(state, role, action, args) {
       requiredSkills: input.requiredSkills || [],
       familiarityTags: input.familiarityTags || [],
       consistencyPack: input.consistencyPack || {},
-      assignmentReason, revisionCount: 0, createdAt: now, updatedAt: now,
+      assignmentReason, dispatchStatus: "awaiting_leo_dispatch",
+      assignmentHistory: [{ staffId, reason: assignmentReason, at: now, by: role }],
+      revisionCount: 0, createdAt: now, updatedAt: now,
     };
     state.jobs.push(job);
     addHistory(state, job.id, role, `Tạo việc ở bước ${job.stage}; ${assignmentReason}`);
@@ -269,10 +279,19 @@ async function handleAction(state, role, action, args) {
     }
     const merged = {
       ...current, ...input,
+      assignmentHistory: [...(current.assignmentHistory || [])],
       id: current.id, decision: current.decision, decisionBy: current.decisionBy,
       updatedAt: new Date().toISOString(),
     };
     state.jobs[index] = merged;
+    if (current.staffId !== merged.staffId) {
+      merged.assignmentHistory.push({
+        fromStaffId: current.staffId, staffId: merged.staffId,
+        reason: input.transferReason || "Chuyển người do hạn mức/phân công của Trưởng phòng",
+        at: new Date().toISOString(), by: role,
+      });
+      merged.dispatchStatus = "awaiting_leo_dispatch";
+    }
     if (current.stage !== merged.stage || current.staffId !== merged.staffId) {
       addHistory(
         state, merged.id, role,
@@ -315,8 +334,9 @@ async function handleAction(state, role, action, args) {
     requireManager(role);
     const input = args.staff || {};
     const index = state.staff.findIndex((item) => item.id === input.id);
-    if (index >= 0) state.staff[index] = { ...state.staff[index], ...input };
-    else state.staff.push(input);
+    const staff = { connectionHub: "Leo", quotaVerified: false, ...input };
+    if (index >= 0) state.staff[index] = { ...state.staff[index], ...staff };
+    else state.staff.push(staff);
     return { result: { ok: true }, changed: true };
   }
 
