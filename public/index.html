@@ -38,7 +38,7 @@ label{font-size:13px;color:var(--muted)}table{width:100%;border-collapse:collaps
 <header>
   <span class="badge ok">ỨNG DỤNG THẬT V1 · VERCEL</span>
   <h1 style="margin-top:10px">🎬 Quản lý Phòng sản xuất video</h1>
-  <p class="muted">Ứng dụng là trung tâm duy nhất: Leo/Trưởng phòng tạo việc, ứng dụng tự chỉ định theo hạn mức/reset/năng lực/độ quen; nhân sự Muse tự onboarding 1 lần, tự kéo hàng chờ, nhận/khóa việc, nộp Drive và báo hạn mức/QC trên ứng dụng. Không kết nối thủ công Muse↔Muse.</p>
+  <p class="muted">Ứng dụng là sổ chính đầu vào–đầu ra duy nhất: yêu cầu, phân công, tiến độ, hạn mức, Drive, QC và quyết định của ní đều hiển thị tại đây. Chat Muse chỉ là kênh thực thi/thông báo ngoại lệ.</p>
   <p class="small muted" id="sessionInfo">Chưa đăng nhập vai trò.</p>
 </header>
 
@@ -106,7 +106,10 @@ label{font-size:13px;color:var(--muted)}table{width:100%;border-collapse:collaps
     <div class="card" style="margin-bottom:16px">
       <h3>Tiếp nhận việc từ Leo / Trưởng phòng</h3>
       <label>Tiêu đề việc</label><input id="newTitle">
-      <label>Brief nguyên văn của ní</label><textarea id="newBrief" rows="3"></textarea>
+      <label>Yêu cầu/brief nguyên văn của ní</label><textarea id="newBrief" rows="3"></textarea>
+      <label>Ảnh/link tham chiếu</label><textarea id="newReference" rows="2" placeholder="Link ảnh nhân vật/sản phẩm, tài liệu tham chiếu"></textarea>
+      <div class="grid cols"><div><label>Thời lượng mục tiêu</label><input id="newDuration" placeholder="30 giây"></div>
+      <div><label>Khung hình</label><input id="newFrame" placeholder="9:16"></div></div>
       <div class="grid cols">
         <div><label>Ước tính giây hạn mức</label><input id="newSeconds" type="number" min="0" value="30"></div>
         <div><label>Năng lực cần (cách nhau dấu phẩy)</label><input id="newSkills" placeholder="podcast, người thật"></div>
@@ -269,10 +272,19 @@ function renderDetail(){
     <h2>${esc(j.title)}</h2>
     <label>Nhân sự</label><select id="dStaff">${state.staff.map(s=>`<option value="${esc(s.id)}" ${s.id===j.staffId?"selected":""}>${esc(s.name)}</option>`).join("")}</select>
     <label>Bước pipeline</label><select id="dStage">${state.pipeline.map((p,i)=>`<option value="${i+1}" ${j.stage===i+1?"selected":""}>${i+1}. ${esc(p)}</option>`).join("")}</select>
-    <label>Brief nguyên văn</label><textarea id="dBrief" rows="4">${esc(j.brief)}</textarea>
+    <h3>📥 Đầu vào</h3>
+    <label>Yêu cầu/brief nguyên văn của ní</label><textarea id="dBrief" rows="4">${esc(j.brief)}</textarea>
+    <label>Ảnh/link tham chiếu</label><textarea id="dReference" rows="2">${esc(j.referenceLinks||"")}</textarea>
+    <p class="small muted">Thời lượng mục tiêu: ${esc(j.targetDuration||"")} · Khung hình: ${esc(j.frame||"")}</p>
+    <h3>🧭 Điều phối &amp; tiến độ</h3>
+    <label>Vướng/hết hạn mức/ngoại lệ</label><textarea id="dBlocker" rows="2">${esc(j.blocker||"")}</textarea>
     <label>Tài liệu/link</label><textarea id="dDocs" rows="2">${esc(j.docLinks)}</textarea>
     <label>Kế hoạch cảnh</label><textarea id="dScenes" rows="3">${esc(j.scenePlan)}</textarea>
-    <label>QC</label><textarea id="dQc" rows="3">${esc(j.qcNotes)}</textarea>
+    <h3>📤 Đầu ra</h3>
+    <label>QC nhân sự</label><textarea id="dQc" rows="3">${esc(j.qcNotes)}</textarea>
+    <label>QC Trưởng phòng</label><textarea id="dHeadQc" rows="3">${esc(j.headQc||"")}</textarea>
+    <label>Điểm chưa kiểm chứng</label><textarea id="dUnverified" rows="2">${esc(j.unverifiedPoints||"")}</textarea>
+    <p class="small muted">Thời lượng thực tế: ${esc(j.actualDuration||"chưa báo")} · Quyết định của ní: ${esc(j.decision||j.decisionNeeded||"chưa có")}</p>
     <label>Tên file Drive</label><input id="dDriveName" value="${esc(j.driveFileName)}">
     <label>Link Drive</label><input id="dDriveLink" value="${esc(j.driveLink)}">
     <label>Trạng thái chuyển việc qua Leo</label><select id="dDispatch">${Object.entries(dispatchLabels).map(([v,l])=>`<option value="${v}" ${j.dispatchStatus===v?"selected":""}>${l}</option>`).join("")}</select>
@@ -294,7 +306,7 @@ async function createJob(autoAssign){
     const result=await api("createJob",{job:{
       title:$("#newTitle").value,brief,source:"Leo",stage:1,autoAssign,
       estimatedSeconds:Number($("#newSeconds").value||0),
-      targetDuration:$("#newSeconds").value+" giây",
+      targetDuration:$("#newDuration").value||$("#newSeconds").value+" giây",frame:$("#newFrame").value,referenceLinks:$("#newReference").value,
       requiredSkills:splitTags($("#newSkills").value),
       familiarityTags:splitTags($("#newFamiliarity").value),
       consistencyPack:{originalBrief:brief,style:"Theo Chuẩn video người thật v1"}
@@ -308,7 +320,7 @@ async function saveJob(){
     .forEach(k=>pack[k]=$("#pack-"+k).value);
   try{
     await api("updateJob",{job:{...j,staffId:$("#dStaff").value,stage:Number($("#dStage").value),
-      brief:$("#dBrief").value,docLinks:$("#dDocs").value,scenePlan:$("#dScenes").value,
+      brief:$("#dBrief").value,referenceLinks:$("#dReference").value,blocker:$("#dBlocker").value,headQc:$("#dHeadQc").value,unverifiedPoints:$("#dUnverified").value,docLinks:$("#dDocs").value,scenePlan:$("#dScenes").value,
       qcNotes:$("#dQc").value,driveFileName:$("#dDriveName").value,driveLink:$("#dDriveLink").value,
       consistencyPack:pack,dispatchStatus:$("#dDispatch").value}});
     toast("Đã lưu việc và gói nhất quán"); await load();
