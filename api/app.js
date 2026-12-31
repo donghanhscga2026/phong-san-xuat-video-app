@@ -432,6 +432,16 @@ async function handleAction(state, role, action, args, sessionStaffId) {
     };
   }
 
+  if (action === "deleteStaff") {
+    requireManager(role);
+    if (state.jobs.some((job) => job.staffId === args.id && job.stage < 8)) {
+      throw Object.assign(new Error("Nhân sự còn việc chưa hoàn thành"), { status: 409 });
+    }
+    state.staff = state.staff.filter((item) => item.id !== args.id);
+    state.quotaLogs = state.quotaLogs.filter((item) => item.staff_id !== args.id);
+    return { result: { ok: true }, changed: true };
+  }
+
   if (action === "deleteJob") {
     requireManager(role);
     const job = state.jobs.find((item) => item.id === args.id);
