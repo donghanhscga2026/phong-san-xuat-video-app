@@ -62,3 +62,12 @@ npm run check
 
 Chỉ push/merge khi CI, kiểm tra cú pháp và test xanh thật, nhánh đã cập nhật.
 Deploy production và migration cần phê duyệt riêng theo Chuẩn đội Code v1.
+
+## Mô hình trung tâm qua Leo
+
+Ní bảo Leo → Leo chuyển Trưởng phòng video → Trưởng phòng quyết phân công/xoay
+hạn mức/QC trên ứng dụng → Leo tự động chuyển việc kèm gói nhất quán tới nhân sự
+được chỉ định qua kết nối Leo ↔ nhân sự, nhận báo cáo và chuyển lại Trưởng phòng
+→ Leo báo ní kết quả. Muse mới chỉ kết nối 1 lần với Leo và khai báo
+hồ sơ/hạn mức/ngày reset trên ứng dụng là vào vòng phân công. Hạn mức chưa có
+số/reset chính xác hiển thị “chưa xác minh”, không coi số seed là sổ thật.

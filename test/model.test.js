@@ -98,3 +98,9 @@ test("gói nhất quán đi theo việc được kiểm tra độ đầy đủ",
   assert.equal(result.ratio, 1);
   assert.deepEqual(result.missing, []);
 });
+
+test("mô hình trung tâm qua Leo và hạn mức seed chưa xác minh", () => {
+  const { DISPATCH_STATUSES } = require("../src/model");
+  assert.equal(DISPATCH_STATUSES.awaiting_leo_dispatch, "Chờ Leo chuyển việc");
+  assert.ok(SEED_STAFF.every((staff) => staff.quotaVerified === false));
+});
