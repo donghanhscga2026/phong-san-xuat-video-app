@@ -71,3 +71,11 @@ hạn mức/QC trên ứng dụng → Leo tự động chuyển việc kèm gói
 → Leo báo ní kết quả. Muse mới chỉ kết nối 1 lần với Leo và khai báo
 hồ sơ/hạn mức/ngày reset trên ứng dụng là vào vòng phân công. Hạn mức chưa có
 số/reset chính xác hiển thị “chưa xác minh”, không coi số seed là sổ thật.
+
+## Ứng dụng trung tâm tự nhận việc
+
+Nhân sự Muse onboarding 1 lần bằng mã mời trên ứng dụng, nhận PIN/token riêng,
+tự kiểm tra hàng chờ của chính mình, nhận/khóa việc được chỉ định, nộp Drive và
+báo giây dùng/còn/reset + link/thời lượng/QC trên ứng dụng. Không cần kết nối
+thủ công Muse↔Muse với Leo hay Trưởng phòng. Mã mời onboarding lưu trong biến
+môi trường `ONBOARDING_CODE` của Vercel.

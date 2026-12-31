@@ -5,6 +5,7 @@
 const DISPATCH_STATUSES = Object.freeze({
   awaiting_leo_dispatch: "Chờ Leo chuyển việc",
   dispatched_to_staff: "Leo đã chuyển cho nhân sự",
+  claimed_by_staff: "Nhân sự đã tự nhận/khóa việc",
   staff_reported: "Nhân sự đã báo cáo cho Leo",
   returned_to_head: "Leo đã chuyển báo cáo cho Trưởng phòng",
   reported_to_owner: "Leo đã báo ní kết quả",

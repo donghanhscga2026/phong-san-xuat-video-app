@@ -44,6 +44,11 @@ function verify(token) {
   return payload;
 }
 
+function hashPin(staffId, pin) {
+  return crypto.createHmac("sha256", process.env.AUTH_SECRET || "")
+    .update(`${staffId}:${pin}`).digest("hex");
+}
+
 function login(role, pin) {
   const expected = rolePins()[role];
   if (!expected || typeof pin !== "string") return null;
@@ -181,12 +186,12 @@ async function saveState(state) {
   });
 }
 
-function publicState(state, role) {
+function publicState(state, role, sessionStaffId) {
   let staff = state.staff;
   let jobs = state.jobs;
   let quotaLogs = state.quotaLogs;
   let history = state.history;
-  const ownStaffId = ROLE_STAFF[role];
+  const ownStaffId = sessionStaffId || ROLE_STAFF[role];
   if (ownStaffId && !MANAGERS.has(role)) {
     staff = staff.filter((item) => item.id === ownStaffId);
     jobs = jobs.filter((item) => item.staffId === ownStaffId);
@@ -194,6 +199,7 @@ function publicState(state, role) {
     const ownJobIds = new Set(jobs.map((item) => item.id));
     history = history.filter((item) => ownJobIds.has(item.job_id));
   }
+  staff = staff.map(({ pinHash, ...item }) => item);
   return {
     role, pipeline: PIPELINE, staff, jobs, quotaLogs,
     standards: state.standards, history,
@@ -213,8 +219,8 @@ function addHistory(state, jobId, actor, text) {
   });
 }
 
-async function handleAction(state, role, action, args) {
-  if (action === "getState") return { result: publicState(state, role), changed: false };
+async function handleAction(state, role, action, args, sessionStaffId) {
+  if (action === "getState") return { result: publicState(state, role, sessionStaffId), changed: false };
 
   if (action === "suggestAssignees") {
     requireManager(role);
@@ -265,7 +271,7 @@ async function handleAction(state, role, action, args) {
     const index = state.jobs.findIndex((job) => job.id === input.id);
     if (index < 0) throw Object.assign(new Error("Không tìm thấy việc"), { status: 404 });
     const current = state.jobs[index];
-    const ownStaffId = ROLE_STAFF[role];
+    const ownStaffId = sessionStaffId || ROLE_STAFF[role];
     if (!MANAGERS.has(role) && current.staffId !== ownStaffId) {
       throw Object.assign(new Error("Nhân sự chỉ thao tác việc của mình"), { status: 403 });
     }
@@ -353,6 +359,79 @@ async function handleAction(state, role, action, args) {
     return { result: { id: standard.id }, changed: true };
   }
 
+  if (action === "myQueue") {
+    const ownStaffId = sessionStaffId || ROLE_STAFF[role];
+    if (!ownStaffId) throw Object.assign(new Error("Chỉ nhân sự có hàng chờ riêng"), { status: 403 });
+    const staff = state.staff.find((item) => item.id === ownStaffId);
+    if (staff) staff.lastSeenAt = new Date().toISOString();
+    return {
+      result: {
+        staff,
+        jobs: state.jobs.filter((job) => job.staffId === ownStaffId && job.stage < 8),
+        standards: state.standards,
+      },
+      changed: true,
+    };
+  }
+
+  if (action === "claimJob") {
+    const ownStaffId = sessionStaffId || ROLE_STAFF[role];
+    const job = state.jobs.find((item) => item.id === args.jobId);
+    if (!job) throw Object.assign(new Error("Không tìm thấy việc"), { status: 404 });
+    if (job.staffId !== ownStaffId) {
+      throw Object.assign(new Error("Việc không được chỉ định cho nhân sự này"), { status: 403 });
+    }
+    if (job.claimedBy && job.claimedBy !== ownStaffId) {
+      throw Object.assign(new Error("Việc đã được nhân sự khác khóa"), { status: 409 });
+    }
+    job.claimedBy = ownStaffId;
+    job.claimedAt = new Date().toISOString();
+    job.dispatchStatus = "claimed_by_staff";
+    if (job.stage < 4) job.stage = 4;
+    addHistory(state, job.id, ownStaffId, "Nhân sự tự nhận và khóa việc từ hàng chờ ứng dụng");
+    return { result: { ok: true, job }, changed: true };
+  }
+
+  if (action === "reportJob") {
+    const ownStaffId = sessionStaffId || ROLE_STAFF[role];
+    const job = state.jobs.find((item) => item.id === args.jobId);
+    if (!job) throw Object.assign(new Error("Không tìm thấy việc"), { status: 404 });
+    if (job.staffId !== ownStaffId || job.claimedBy !== ownStaffId) {
+      throw Object.assign(new Error("Chỉ nhân sự đã khóa việc mới báo cáo được"), { status: 403 });
+    }
+    const staff = state.staff.find((item) => item.id === ownStaffId);
+    const seconds = Math.max(0, Number(args.secondsUsed || 0));
+    job.driveLink = args.driveLink || job.driveLink;
+    job.driveFileName = args.driveFileName || job.driveFileName;
+    job.actualDuration = args.actualDuration || job.actualDuration;
+    job.qcNotes = args.qcNotes || job.qcNotes;
+    job.stage = 5;
+    job.dispatchStatus = "staff_reported";
+    job.updatedAt = new Date().toISOString();
+    if (staff) {
+      staff.usedSeconds = Math.max(0, staff.usedSeconds + seconds);
+      if (args.resetDate) staff.resetDate = args.resetDate;
+      if (args.quotaVerified !== undefined) staff.quotaVerified = Boolean(args.quotaVerified);
+      staff.lastSeenAt = new Date().toISOString();
+    }
+    state.quotaLogs.push({
+      id: state.nextQuotaLogId++, staff_id: ownStaffId, job_id: job.id,
+      seconds, note: args.quotaNote || "Báo cáo sau lượt tạo video",
+      actor: ownStaffId, created_at: new Date().toISOString(),
+    });
+    addHistory(state, job.id, ownStaffId,
+      `Nhân sự báo cáo trên ứng dụng: Drive ${job.driveLink}, thời lượng ${job.actualDuration}, dùng ${seconds}s, QC: ${job.qcNotes}`);
+    return {
+      result: {
+        ok: true,
+        remainingSeconds: staff ? Math.max(0, staff.quotaSeconds - staff.usedSeconds) : null,
+        resetDate: staff ? staff.resetDate : null,
+        quotaVerified: staff ? staff.quotaVerified : false,
+      },
+      changed: true,
+    };
+  }
+
   if (action === "deleteJob") {
     requireManager(role);
     const job = state.jobs.find((item) => item.id === args.id);
@@ -375,17 +454,58 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ token, role: req.body.role });
     }
 
+    if (req.method === "POST" && req.body && req.body.action === "registerStaff") {
+      const args = req.body.args || {};
+      const invite = process.env.ONBOARDING_CODE;
+      if (!invite || args.inviteCode !== invite) {
+        return res.status(403).json({ error: "Mã mời onboarding không đúng" });
+      }
+      const state = await loadState();
+      const staffId = String(args.id || "").trim().toLowerCase().replace(/[^a-z0-9-]/g, "-");
+      if (!staffId || !args.name) return res.status(400).json({ error: "Thiếu mã/tên nhân sự" });
+      if (state.staff.some((item) => item.id === staffId)) {
+        return res.status(409).json({ error: "Mã nhân sự đã tồn tại" });
+      }
+      const pin = String(crypto.randomInt(100000, 1000000));
+      const staff = {
+        id: staffId, name: args.name, roleTitle: "Nhân sự sản xuất",
+        dept: args.dept || "Sản xuất", status: "Sẵn sàng tự kéo việc trên ứng dụng",
+        quotaSeconds: Number(args.quotaSeconds || 120), usedSeconds: Number(args.usedSeconds || 0),
+        resetDate: args.resetDate || null, quotaVerified: Boolean(args.quotaVerified),
+        connectionHub: "Ứng dụng trung tâm", learnedStandard: Boolean(args.learnedStandard),
+        driveAccess: Boolean(args.driveAccess), skills: args.skills || [],
+        familiarityTags: args.familiarityTags || [],
+        account: args.account || "", pinHash: hashPin(staffId, pin),
+        lastSeenAt: new Date().toISOString(),
+        note: "Tự onboarding qua ứng dụng, không kết nối thủ công Muse↔Muse",
+      };
+      state.staff.push(staff);
+      await saveState(state);
+      const token = sign({ role: "staff", staffId, exp: Date.now() + 12 * 60 * 60 * 1000 });
+      return res.status(200).json({ staffId, pin, token, standards: state.standards });
+    }
+
+    if (req.method === "POST" && req.body && req.body.action === "loginStaff") {
+      const state = await loadState();
+      const staff = state.staff.find((item) => item.id === req.body.staffId);
+      if (!staff || !staff.pinHash || staff.pinHash !== hashPin(staff.id, String(req.body.pin || ""))) {
+        return res.status(401).json({ error: "Sai mã nhân sự hoặc PIN" });
+      }
+      const token = sign({ role: "staff", staffId: staff.id, exp: Date.now() + 12 * 60 * 60 * 1000 });
+      return res.status(200).json({ token, role: "staff", staffId: staff.id });
+    }
+
     const auth = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
     const session = verify(auth);
     if (!session) return res.status(401).json({ error: "Chưa đăng nhập vai trò" });
 
     const state = await loadState();
     if (req.method === "GET") {
-      return res.status(200).json(publicState(state, session.role));
+      return res.status(200).json(publicState(state, session.role, session.staffId));
     }
     if (req.method === "POST") {
       const { result, changed } = await handleAction(
-        state, session.role, req.body.action, req.body.args || {},
+        state, session.role, req.body.action, req.body.args || {}, session.staffId,
       );
       if (changed) await saveState(state);
       return res.status(200).json(result);
