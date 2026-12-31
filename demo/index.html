@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo — Quản lý vận hành Phòng sản xuất video</title>
+<style>
+  :root{
+    --bg:#0f1220; --panel:#171b2e; --panel2:#1e2440; --line:#2b3358;
+    --text:#eef1ff; --muted:#a7b0d6; --accent:#7c6cff; --accent2:#2dd4bf;
+    --warn:#fbbf24; --danger:#fb7185; --ok:#34d399; --radius:16px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:radial-gradient(1000px 500px at 80% -10%,#2a2a6e 0,transparent 60%),var(--bg);color:var(--text)}
+  a{color:var(--accent2)}
+  header{padding:22px 28px 10px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;justify-content:space-between}
+  h1{font-size:26px;margin:0 0 6px}
+  .sub{color:var(--muted);max-width:820px;line-height:1.5}
+  .badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.02em}
+  .badge.demo{background:#3b2f06;color:var(--warn);border:1px solid #8a6d1a}
+  .badge.ok{background:#06392b;color:var(--ok);border:1px solid #0f766e}
+  .badge.warn{background:#3b2f06;color:var(--warn);border:1px solid #8a6d1a}
+  .badge.info{background:#1e2a5a;color:#a5b4fc;border:1px solid #3b4a8a}
+  .badge.rose{background:#3d1220;color:var(--danger);border:1px solid #7f1d3a}
+  .roles{display:flex;flex-wrap:wrap;gap:10px;padding:8px 28px}
+  .role{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:13px}
+  .role b{display:block;font-size:14px}
+  .role span{color:var(--muted)}
+  nav{display:flex;flex-wrap:wrap;gap:8px;padding:14px 28px;position:sticky;top:0;background:rgba(15,18,32,.92);backdrop-filter:blur(8px);z-index:5;border-bottom:1px solid var(--line)}
+  nav button{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:9px 16px;cursor:pointer;font-size:14px}
+  nav button.active{background:var(--accent);border-color:var(--accent);font-weight:700}
+  nav button:hover{border-color:var(--accent)}
+  main{padding:22px 28px 60px;max-width:1500px;margin:0 auto}
+  section.screen{display:none}
+  section.screen.active{display:block}
+  .grid{display:grid;gap:16px}
+  .kpis{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .kpi .num{font-size:34px;font-weight:800;margin:6px 0}
+  .kpi .label{color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+  .muted{color:var(--muted)} .small{font-size:13px;line-height:1.55}
+  h2{margin:4px 0 14px;font-size:20px} h3{margin:0 0 10px;font-size:16px}
+  .cols2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+  .board{display:grid;grid-template-columns:repeat(8,minmax(230px,1fr));gap:12px;overflow-x:auto;padding-bottom:12px}
+  .col{background:rgba(23,27,46,.7);border:1px solid var(--line);border-radius:14px;padding:12px;min-height:220px}
+  .col h4{margin:0 0 4px;font-size:13px}
+  .col .step{color:var(--muted);font-size:12px;margin-bottom:10px}
+  .job{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;cursor:pointer}
+  .job:hover{border-color:var(--accent)}
+  .job b{display:block;line-height:1.4;margin-bottom:6px}
+  .job .meta{font-size:12px;color:var(--muted);line-height:1.6}
+  .empty{color:var(--muted);font-size:13px;border:1px dashed var(--line);border-radius:12px;padding:14px;text-align:center}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+  .bar{height:10px;background:#10142a;border-radius:999px;overflow:hidden;border:1px solid var(--line);min-width:130px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  .bar i.hot{background:linear-gradient(90deg,#f59e0b,#fb7185)}
+  .staffgrid{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+  .avatar{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px}
+  .row{display:flex;gap:12px;align-items:center}
+  .list{margin:0;padding-left:18px;line-height:1.7}
+  .decision{border-left:4px solid var(--warn)}
+  .btn{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;font-weight:600;margin:4px 6px 0 0}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+  .btn:hover{filter:brightness(1.12)}
+  .chart{display:grid;gap:12px}
+  .chartrow{display:grid;grid-template-columns:110px 1fr 90px;gap:12px;align-items:center;font-size:14px}
+  .note{background:#141a33;border:1px dashed #3b4a8a;border-radius:12px;padding:14px;line-height:1.6}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:#111827;color:#fff;border:1px solid var(--line);padding:12px 18px;border-radius:12px;transition:.25s;z-index:20;box-shadow:0 12px 40px rgba(0,0,0,.45);max-width:92vw;text-align:center}
+  #toast.show{transform:translateX(-50%) translateY(0)}
+  select,input[type=search]{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;align-items:center}
+  footer{padding:0 28px 36px;color:var(--muted);font-size:13px;line-height:1.6;max-width:1500px;margin:0 auto}
+  @media(max-width:760px){header,main,nav,.roles{padding-left:16px;padding-right:16px}h1{font-size:22px}.chartrow{grid-template-columns:86px 1fr 70px}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <span class="badge demo">DEMO HTML — DỮ LIỆU GIẢ LẬP</span>
+    <h1 style="margin-top:10px">🎬 Phòng sản xuất video — Quản lý vận hành</h1>
+    <div class="sub">Giao diện demo để ní Cương và Leo duyệt hướng trước khi triển khai thật. Chưa nối DB/production, chưa lưu thay đổi. Dữ liệu mẫu bám theo Mô hình Phòng sản xuất video v1 và tình hình đội hiện tại; số giây hạn mức đã dùng/còn lại là số minh họa trong khoảng 120–150 giây/7 ngày mỗi tài khoản.</div>
+  </div>
+  <div class="card" style="max-width:360px">
+    <h3>Nguyên tắc bàn giao</h3>
+    <div class="small muted">Phòng phần mềm (CCode1) tạo ứng dụng → ní duyệt hướng → triển khai thật → bàn giao <b style="color:var(--text)">Trưởng phòng video Trợ lý 10</b> vận hành. Phòng phần mềm tiếp tục hỗ trợ kỹ thuật/nâng cấp qua Leo điều phối.</div>
+  </div>
+</header>
+
+<div class="roles" aria-label="Cơ cấu vai trò">
+  <div class="role"><b>👑 Ní Cương</b><span>Chủ sở hữu — ra yêu cầu, duyệt, quyết việc lớn</span></div>
+  <div class="role"><b>🧭 Leo</b><span>Giám đốc — quản lý thông tin, phân công, kiểm chứng, báo cáo ní</span></div>
+  <div class="role"><b>🎥 Trợ lý 10</b><span>Trưởng phòng video — điều hành phòng, chủ nghiệp vụ</span></div>
+  <div class="role"><b>🎞️ Video 13 · 14 · 15</b><span>Nhân sự sản xuất video</span></div>
+  <div class="role"><b>💻 CCode1</b><span>Trưởng phòng phần mềm — thực thi demo/ứng dụng</span></div>
+</div>
+
+<nav id="tabs">
+  <button data-screen="dashboard" class="active">Tổng quan</button>
+  <button data-screen="pipeline">Bảng việc · Pipeline 8 bước</button>
+  <button data-screen="staff">Nhân sự &amp; hạn mức</button>
+  <button data-screen="detail">Chi tiết việc</button>
+  <button data-screen="library">Thư viện chuẩn</button>
+  <button data-screen="report">Báo cáo</button>
+  <button data-screen="decisions">Chờ ní quyết <span class="badge warn" id="decisionCount"></span></button>
+</nav>
+
+<main>
+  <!-- DASHBOARD -->
+  <section class="screen active" id="screen-dashboard">
+    <div class="grid kpis" id="kpis"></div>
+    <div class="grid cols2" style="margin-top:16px">
+      <div class="card">
+        <h3>⚠️ Việc đang chờ ní quyết</h3>
+        <div id="dashDecisions"></div>
+        <button class="btn" onclick="showScreen('decisions')">Xem tất cả việc chờ quyết</button>
+      </div>
+      <div class="card">
+        <h3>👥 Hạn mức đội video (giả lập)</h3>
+        <div class="chart" id="dashQuota"></div>
+        <p class="small muted">Trợ lý 10 dừng tự tạo video, điều hành phòng, chờ reset hạn mức <b style="color:var(--text)">06/01/2027</b>.</p>
+      </div>
+      <div class="card">
+        <h3>🔄 Pipeline hiện tại</h3>
+        <div id="dashPipeline" class="small"></div>
+        <button class="btn ghost" onclick="showScreen('pipeline')">Mở bảng việc 8 bước</button>
+      </div>
+      <div class="card">
+        <h3>✅ Hoàn thành gần đây</h3>
+        <div id="dashDone"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PIPELINE -->
+  <section class="screen" id="screen-pipeline">
+    <h2>Bảng việc — Pipeline 8 bước</h2>
+    <div class="toolbar">
+      <input type="search" id="jobSearch" placeholder="Tìm việc…" oninput="renderBoard()">
+      <select id="staffFilter" onchange="renderBoard()">
+        <option value="">Tất cả nhân sự</option>
+        <option>Trợ lý 10</option><option>Video 13</option><option>Video 14</option><option>Video 15</option>
+      </select>
+      <span class="muted small">Bấm vào thẻ việc để xem chi tiết. Kéo-thả/lưu trạng thái chưa có trong demo.</span>
+    </div>
+    <div class="board" id="board"></div>
+  </section>
+
+  <!-- STAFF -->
+  <section class="screen" id="screen-staff">
+    <h2>Nhân sự &amp; hạn mức</h2>
+    <p class="muted small">Mỗi tài khoản khoảng 120–150 giây video/7 ngày. Số đã dùng/còn lại dưới đây là dữ liệu giả lập để duyệt giao diện, không phải sổ hạn mức thật.</p>
+    <div class="grid staffgrid" id="staffGrid"></div>
+    <div class="card" style="margin-top:16px;overflow-x:auto">
+      <h3>Bảng hạn mức (entity Staff)</h3>
+      <table>
+        <thead><tr><th>Nhân sự</th><th>Vai trò / bộ phận</th><th>Trạng thái</th><th>Hạn mức 7 ngày</th><th>Đã dùng*</th><th>Còn lại*</th><th>Reset</th><th>Chuẩn v1</th><th>Drive</th></tr></thead>
+        <tbody id="staffTable"></tbody>
+      </table>
+      <p class="small muted">* Giả lập minh họa.</p>
+    </div>
+  </section>
+
+  <!-- DETAIL -->
+  <section class="screen" id="screen-detail">
+    <h2>Chi tiết việc</h2>
+    <div class="toolbar">
+      <label class="muted small" for="jobSelect">Chọn việc:</label>
+      <select id="jobSelect" onchange="selectJob(this.value)"></select>
+    </div>
+    <div id="jobDetail"></div>
+  </section>
+
+  <!-- LIBRARY -->
+  <section class="screen" id="screen-library">
+    <h2>Thư viện chuẩn &amp; tài nguyên</h2>
+    <div class="grid cols2" id="libraryGrid"></div>
+    <div class="note" style="margin-top:16px">Link Drive chỉ chia sẻ trong đội. Bản chính thức phân biệt rõ với bản nháp/lỗi; không gửi file video về chat — ní tự vào Drive VIDEO MUSE xem, Leo báo tình hình.</div>
+  </section>
+
+  <!-- REPORT -->
+  <section class="screen" id="screen-report">
+    <h2>Báo cáo (dữ liệu giả lập)</h2>
+    <div class="grid cols2">
+      <div class="card">
+        <h3>Giây hạn mức tiêu thụ theo nhân sự*</h3>
+        <div class="chart" id="reportQuota"></div>
+      </div>
+      <div class="card">
+        <h3>Tổng hợp kỳ này*</h3>
+        <table>
+          <tbody>
+            <tr><td>Việc hoàn thành</td><td><b id="repDone"></b></td></tr>
+            <tr><td>Việc chờ ní quyết</td><td><b id="repDecide"></b></td></tr>
+            <tr><td>Tỷ lệ phải sửa lại*</td><td><b>22%</b> <span class="muted">(minh họa)</span></td></tr>
+            <tr><td>Tổng giây còn lại của đội*</td><td><b id="repQuotaLeft"></b></td></tr>
+          </tbody>
+        </table>
+        <p class="small muted">Khi triển khai thật, báo cáo lấy từ Job + QuotaLog thật, không nhập tay hai nơi.</p>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px;overflow-x:auto">
+      <h3>QuotaLog mẫu*</h3>
+      <table>
+        <thead><tr><th>Thời điểm*</th><th>Nhân sự</th><th>Việc</th><th>Giây tiêu thụ*</th></tr></thead>
+        <tbody id="quotaLogTable"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- DECISIONS -->
+  <section class="screen" id="screen-decisions">
+    <h2>Việc đang chờ ní quyết</h2>
+    <p class="muted small">Các việc này dừng lại trình ní, đội không tự quyết. Nút bấm trong demo chỉ minh họa, không lưu quyết định.</p>
+    <div class="grid cols2" id="decisionGrid"></div>
+  </section>
+</main>
+
+<footer>
+  Demo HTML do CCode1 (phòng phần mềm) thực thi theo phân công của Leo, đặc tả “Mô hình Phòng sản xuất video v1”.
+  Entities mẫu trong code: <code>Staff / Job / QuotaLog / Standard / Report</code>.
+  Toàn bộ số liệu hạn mức, tiến độ chi tiết và lịch sử cập nhật là giả lập; tên việc/nhân sự/trạng thái chờ quyết bám theo dữ liệu thật hiện tại được cung cấp trong đặc tả.
+</footer>
+<div id="toast" role="status"></div>
+
+<script>
+/* ===== Dữ liệu giả lập (mock) theo entities trong đặc tả ===== */
+const DRIVE_URL = "https://drive.google.com/drive/u/0/folders/1YkCime_3D8RytU352wxeROm7aDqf0DcX";
+const PIPELINE = [
+  "Nhận yêu cầu","Phân công","Brief sản xuất","Sản xuất",
+  "QC nội bộ","Nộp Drive","Leo kiểm chứng & báo ní","Cập nhật sổ / Hoàn thành"
+];
+const staff = [
+  {id:"TL10", name:"Trợ lý 10", role:"Trưởng phòng video", dept:"Điều hành phòng · QC · Phân việc",
+   status:"Dừng tự tạo video — chờ reset", statusKind:"rose", quota:150, used:150, reset:"06/01/2027",
+   standard:true, drive:true, note:"Đã làm 5 video ngày 30/12/2026; đang điều hành phòng, không nối lại video Reliz Device Tiens (đã chuyển Video 13)."},
+  {id:"V13", name:"Video 13", role:"Nhân sự sản xuất", dept:"Sản xuất · Podcast",
+   status:"Đang có việc chờ ní quyết", statusKind:"warn", quota:150, used:60, reset:"— (giả lập)",
+   standard:true, drive:true, note:"Reliz Device Tiens 30 giây; podcast MUSE AI THỰC CHIẾN tập 1 bản 30 giây đầu."},
+  {id:"V14", name:"Video 14", role:"Nhân sự sản xuất", dept:"Sản xuất · Video người thật",
+   status:"Đang có việc chờ ní quyết", statusKind:"warn", quota:120, used:35, reset:"— (giả lập)",
+   standard:true, drive:true, note:"“YÊU MÌNH ĐỦ, BẠN CÓ CẢ THẾ GIỚI” 10 giây; váy trắng v3; sinh nhật chị Hải Bình v2."},
+  {id:"V15", name:"Video 15", role:"Nhân sự sản xuất", dept:"Sản xuất · Nội dung số học",
+   status:"Đang có việc chờ ní quyết", statusKind:"warn", quota:120, used:12, reset:"— (giả lập)",
+   standard:true, drive:true, note:"“Biển số nhà – Bí mật nằm sau những con số” 12 giây."}
+];
+const jobs = [
+  {id:"JOB-01", title:"Podcast “MUSE AI THỰC CHIẾN” tập 1 — phần còn lại", staff:"Video 13", stage:7,
+   target:"Phần đầu 30 giây đã xong", actual:"30 giây (phần đầu)", frame:"—", source:"Win",
+   decision:"Chờ ní xác nhận làm tiếp phần còn lại",
+   brief:"(Giả lập) Làm tiếp phần còn lại của podcast tập 1 sau bản 30 giây đầu, theo Chuẩn video người thật v1. Chưa tự làm tiếp khi ní chưa xác nhận.",
+   scenes:["Cảnh mở đầu — đã có ở bản 30 giây đầu","Phần nội dung còn lại — chờ ní xác nhận mới chia cảnh chi tiết","Kết podcast + chữ bìa giữ nguyên chính tả"],
+   qc:"Phần đầu đã nộp; phần còn lại chưa sản xuất nên chưa QC.",
+   history:["Video 13 nộp bản 30 giây đầu lên Drive VIDEO MUSE","Leo kiểm chứng và báo ní","Dừng chờ ní xác nhận làm tiếp"]},
+  {id:"JOB-02", title:"Chuỗi 2026–2027 váy trắng v3", staff:"Video 14", stage:7,
+   target:"Theo brief gốc", actual:"Bản v3 đã nộp", frame:"—", source:"Win",
+   decision:"Chờ ní quyết giữ / chỉnh tiếp",
+   brief:"(Giả lập) Video chuỗi 2026–2027, nhân vật váy trắng, bản v3. Khóa người bằng ảnh tham chiếu, chữ giữ nguyên theo brief.",
+   scenes:["Khung đầu: khóa nhân vật váy trắng","Chuyển động lõi theo từng cảnh","Kết: chữ bìa nguyên văn"],
+   qc:"Đã QC nội bộ theo Chuẩn v1 (minh họa); chờ ní xem bản v3.",
+   history:["Video 14 sản xuất v1 → v2 → v3","Nộp Drive VIDEO MUSE","Leo báo ní, chờ quyết giữ/chỉnh"]},
+  {id:"JOB-03", title:"Sinh nhật chị Hải Bình v2", staff:"Video 14", stage:7,
+   target:"Video chúc sinh nhật", actual:"Bản v2 đã nộp", frame:"—", source:"Win",
+   decision:"Chờ ní xem / nghe bản v2",
+   brief:"(Giả lập) Video chúc sinh nhật chị Hải Bình, bản v2. Thoại/lời chúc kiểm chứng nghe lại khi có thể; điểm chưa nghe kiểm chứng phải báo rõ.",
+   scenes:["Mở đầu chúc mừng","Lời chúc chính","Kết + chữ chúc nguyên văn"],
+   qc:"Chờ ní xem/nghe; thoại cần xác nhận đã nghe kiểm chứng từng chữ hay chưa khi báo thật.",
+   history:["Video 14 nộp bản v2 lên Drive","Leo báo ní chờ xem/nghe"]},
+  {id:"JOB-04", title:"“Biển số nhà – Bí mật nằm sau những con số”", staff:"Video 15", stage:7,
+   target:"12 giây", actual:"12 giây", frame:"—", source:"Win",
+   decision:"Chờ ní quyết (giữ / chỉnh / hướng tiếp theo)",
+   brief:"(Giả lập) Video 12 giây về bí mật sau những con số của biển số nhà, theo Chuẩn video người thật v1.",
+   scenes:["Hook: biển số nhà","Giải mã con số","Kết: thông điệp chính"],
+   qc:"Đã nộp bản 12 giây (minh họa QC); chờ ý kiến ní.",
+   history:["Video 15 sản xuất và nộp Drive","Leo kiểm chứng, báo ní"]},
+  {id:"JOB-05", title:"Reliz Device Tiens", staff:"Video 13", stage:8,
+   target:"30 giây", actual:"30 giây", frame:"—", source:"Win",
+   decision:"Đã hoàn thành",
+   brief:"Video giới thiệu Reliz Device Tiens 30 giây, chuyển từ Trợ lý 10 sang Video 13 thực thi.",
+   scenes:["Giới thiệu thiết bị","Trình diễn sử dụng","Kết + thương hiệu khóa như khóa người"],
+   qc:"Đã QC và nộp Drive (theo đặc tả).",
+   history:["Phân công Video 13","Sản xuất → QC → nộp Drive","Cập nhật sổ hạn mức"]},
+  {id:"JOB-06", title:"“YÊU MÌNH ĐỦ, BẠN CÓ CẢ THẾ GIỚI”", staff:"Video 14", stage:8,
+   target:"10 giây", actual:"10 giây", frame:"—", source:"Win",
+   decision:"Đã hoàn thành",
+   brief:"Video 10 giây, chữ bìa giữ nguyên: YÊU MÌNH ĐỦ, BẠN CÓ CẢ THẾ GIỚI.",
+   scenes:["Một cảnh chuyển động lõi","Chữ bìa nguyên văn ở khâu dựng"],
+   qc:"Đã QC chữ/người/thời lượng (minh họa).",
+   history:["Sản xuất → QC → nộp Drive","Cập nhật sổ"]},
+  {id:"JOB-07", title:"5 video ngày 30/12/2026 (Trợ lý 10)", staff:"Trợ lý 10", stage:8,
+   target:"5 video", actual:"5 video đã làm", frame:"—", source:"Win",
+   decision:"Đã hoàn thành — Trợ lý 10 chuyển sang điều hành, chờ reset 06/01/2027",
+   brief:"Chúc mừng năm mới; giới thiệu khóa học; Nhìn Avatar; workshop Từ trường năng lượng số; chuyên gia dưỡng sinh máy Magic.",
+   scenes:["Theo brief từng video"],
+   qc:"Đã học Chuẩn v1; kết quả đã báo Leo/ní theo quy trình.",
+   history:["Trợ lý 10 sản xuất 5 video ngày 30/12/2026","Ní chốt dừng tự tạo video tới reset 06/01/2027"]}
+];
+const standards = [
+  {name:"Chuẩn video người thật v1", version:"v1", desc:"Chuẩn chung mọi video có người. Mọi nhân sự học và xác nhận trước khi nhận việc.", learned:"Trợ lý 10 · Video 13 · Video 14 · Video 15", url:"#"},
+  {name:"Drive VIDEO MUSE", version:"Thư mục nộp bài", desc:"Nơi nộp file video chính thức. Báo tên file/link/thời lượng thực tế; không gửi file video về chat.", learned:"Toàn đội video có quyền Drive (theo đặc tả)", url:DRIVE_URL},
+  {name:"Mô hình Phòng sản xuất video v1", version:"v1 · 31/12/2026", desc:"Cơ cấu, pipeline 8 bước, mô hình ứng dụng quản lý vận hành và nguyên tắc phối hợp Leo ↔ Trưởng phòng video.", learned:"Leo · Trợ lý 10 · CCode1 (demo)", url:"#"},
+  {name:"Mẫu brief sản xuất", version:"Demo", desc:"Mục tiêu, thời lượng, khung hình, nhân vật, chữ giữ nguyên, điều cấm thêm. (Nội dung mẫu giả lập)", learned:"—", url:"#"},
+  {name:"Ảnh tham chiếu nhân vật / sản phẩm", version:"Demo", desc:"Khóa người/sản phẩm bằng ảnh tham chiếu, duyệt khung đầu, không vẽ lại mặt. (Kho mẫu giả lập)", learned:"—", url:"#"}
+];
+const quotaLogs = [
+  {time:"30/12/2026*", staff:"Trợ lý 10", job:"5 video ngày 30/12/2026", secs:150},
+  {time:"31/12/2026*", staff:"Video 13", job:"Reliz Device Tiens", secs:30},
+  {time:"31/12/2026*", staff:"Video 13", job:"Podcast tập 1 — phần đầu", secs:30},
+  {time:"31/12/2026*", staff:"Video 14", job:"YÊU MÌNH ĐỦ… + váy trắng v3 + sinh nhật v2", secs:35},
+  {time:"31/12/2026*", staff:"Video 15", job:"Biển số nhà", secs:12}
+];
+
+/* ===== Helpers ===== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),3200); }
+function showScreen(name){
+  document.querySelectorAll("section.screen").forEach(s=>s.classList.toggle("active", s.id==="screen-"+name));
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("active", b.dataset.screen===name));
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll("#tabs button").forEach(b=>b.addEventListener("click",()=>showScreen(b.dataset.screen)));
+const pendingJobs = () => jobs.filter(j=>j.stage===7);
+const doneJobs = () => jobs.filter(j=>j.stage===8);
+const quotaLeft = () => staff.reduce((a,s)=>a+(s.quota-s.used),0);
+
+/* ===== Dashboard ===== */
+function renderDashboard(){
+  $("#kpis").innerHTML = [
+    ["Việc đang chờ ní quyết", pendingJobs().length, "Podcast · Váy trắng v3 · Sinh nhật v2 · Biển số nhà"],
+    ["Việc hoàn thành (mẫu)", doneJobs().length, "Gồm cụm 5 video của Trợ lý 10"],
+    ["Giây hạn mức còn lại*", quotaLeft()+"s", "Tổng đội video — số giả lập"],
+    ["Nhân sự đội video", staff.length, "1 trưởng phòng + Video 13/14/15"]
+  ].map(([label,num,note])=>`<div class="card kpi"><div class="label">${label}</div><div class="num">${num}</div><div class="muted small">${note}</div></div>`).join("");
+  $("#decisionCount").textContent = pendingJobs().length;
+  $("#dashDecisions").innerHTML = pendingJobs().map(j=>`
+    <div class="job" onclick="selectJob('${j.id}');showScreen('detail')">
+      <b>${esc(j.title)}</b>
+      <div class="meta">👤 ${esc(j.staff)} · ${esc(j.decision)}</div>
+    </div>`).join("");
+  $("#dashQuota").innerHTML = staff.map(s=>quotaRow(s)).join("");
+  $("#dashPipeline").innerHTML = PIPELINE.map((p,i)=>{
+    const n = jobs.filter(j=>j.stage===i+1).length;
+    return `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)">
+      <span>${i+1}. ${p}</span><b>${n} việc</b></div>`;
+  }).join("");
+  $("#dashDone").innerHTML = doneJobs().map(j=>`
+    <div class="job" onclick="selectJob('${j.id}');showScreen('detail')">
+      <b>✅ ${esc(j.title)}</b><div class="meta">👤 ${esc(j.staff)} · ${esc(j.actual)}</div>
+    </div>`).join("");
+}
+function quotaRow(s){
+  const left=s.quota-s.used, pct=Math.round(s.used/s.quota*100);
+  return `<div class="chartrow"><span>${esc(s.name)}</span>
+    <div class="bar"><i class="${pct>=90?"hot":""}" style="width:${pct}%"></i></div>
+    <span class="muted">còn ${left}s*</span></div>`;
+}
+
+/* ===== Pipeline board ===== */
+function renderBoard(){
+  const q=($("#jobSearch").value||"").toLowerCase(), f=$("#staffFilter").value;
+  $("#board").innerHTML = PIPELINE.map((p,i)=>{
+    const colJobs = jobs.filter(j=>j.stage===i+1 && (!f||j.staff===f) && j.title.toLowerCase().includes(q));
+    return `<div class="col"><h4>${i+1}. ${p}</h4><div class="step">${colJobs.length} việc</div>
+      ${colJobs.length ? colJobs.map(j=>`
+        <div class="job" onclick="selectJob('${j.id}');showScreen('detail')">
+          <b>${esc(j.title)}</b>
+          <div class="meta">👤 ${esc(j.staff)}<br>⏱️ Mục tiêu: ${esc(j.target)}<br>📌 ${esc(j.decision)}</div>
+        </div>`).join("") : `<div class="empty">Chưa có việc<br>(dữ liệu mẫu)</div>`}
+    </div>`;
+  }).join("");
+}
+
+/* ===== Staff ===== */
+function renderStaff(){
+  $("#staffGrid").innerHTML = staff.map(s=>{
+    const left=s.quota-s.used, pct=Math.round(s.used/s.quota*100);
+    return `<div class="card">
+      <div class="row"><div class="avatar">${esc(s.name.replace("Video ","V").replace("Trợ lý ","TL"))}</div>
+        <div><b style="font-size:17px">${esc(s.name)}</b><div class="muted small">${esc(s.role)} · ${esc(s.dept)}</div></div></div>
+      <p><span class="badge ${s.statusKind}">${esc(s.status)}</span></p>
+      <div class="small muted">Hạn mức 7 ngày: <b style="color:var(--text)">${s.quota}s</b> · Đã dùng*: ${s.used}s · Còn lại*: <b style="color:var(--text)">${left}s</b> · Reset: ${esc(s.reset)}</div>
+      <div class="bar" style="margin:10px 0"><i class="${pct>=90?"hot":""}" style="width:${pct}%"></i></div>
+      <div class="small">Chuẩn v1: ${s.standard?"✅ đã học":"❌ chưa"} · Drive VIDEO MUSE: ${s.drive?"✅ có quyền":"❌ chưa"}</div>
+      <p class="small muted">${esc(s.note)}</p>
+    </div>`;
+  }).join("");
+  $("#staffTable").innerHTML = staff.map(s=>`<tr>
+    <td><b>${esc(s.name)}</b></td><td>${esc(s.role)}<br><span class="muted">${esc(s.dept)}</span></td>
+    <td><span class="badge ${s.statusKind}">${esc(s.status)}</span></td>
+    <td>${s.quota}s</td><td>${s.used}s</td><td><b>${s.quota-s.used}s</b></td><td>${esc(s.reset)}</td>
+    <td>${s.standard?"✅":"—"}</td><td>${s.drive?"✅":"—"}</td></tr>`).join("");
+}
+
+/* ===== Job detail ===== */
+function selectJob(id){
+  $("#jobSelect").value=id;
+  const j=jobs.find(x=>x.id===id) || jobs[0];
+  $("#jobDetail").innerHTML = `
+  <div class="grid cols2">
+    <div class="card">
+      <span class="badge info">${j.id}</span> <span class="badge ${j.stage===7?"warn":j.stage===8?"ok":"info"}">Bước ${j.stage}/8 · ${PIPELINE[j.stage-1]}</span>
+      <h2 style="margin-top:12px">${esc(j.title)}</h2>
+      <table><tbody>
+        <tr><td class="muted">Nhân sự phụ trách</td><td><b>${esc(j.staff)}</b></td></tr>
+        <tr><td class="muted">Nguồn giao</td><td>${esc(j.source)}</td></tr>
+        <tr><td class="muted">Thời lượng mục tiêu</td><td>${esc(j.target)}</td></tr>
+        <tr><td class="muted">Thời lượng thực tế</td><td>${esc(j.actual)}</td></tr>
+        <tr><td class="muted">Khung hình</td><td>${esc(j.frame)}</td></tr>
+        <tr><td class="muted">Quyết định của ní</td><td><b>${esc(j.decision)}</b></td></tr>
+        <tr><td class="muted">Drive</td><td><a href="${DRIVE_URL}" target="_blank" rel="noopener">VIDEO MUSE</a> <span class="muted">(link thư mục thật trong đặc tả; tên file chi tiết là giả lập)</span></td></tr>
+      </tbody></table>
+    </div>
+    <div class="card">
+      <h3>📝 Brief</h3><p class="small">${esc(j.brief)}</p>
+      <h3 style="margin-top:16px">🎞️ Kế hoạch cảnh (mẫu)</h3>
+      <ol class="list small">${j.scenes.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>
+      <h3 style="margin-top:16px">🔎 QC</h3><p class="small">${esc(j.qc)}</p>
+    </div>
+    <div class="card">
+      <h3>🕘 Lịch sử cập nhật (mẫu)</h3>
+      <ol class="list small">${j.history.map(h=>`<li>${esc(h)}</li>`).join("")}</ol>
+    </div>
+    <div class="card">
+      <h3>👑 Hành động của ní (minh họa)</h3>
+      <p class="small muted">Demo chưa lưu quyết định. Khi triển khai thật, quyết định giữ/chỉnh/làm tiếp ghi vào Job và báo về chat Win cho Leo.</p>
+      <button class="btn" onclick="toast('Demo: chưa lưu quyết định “Giữ bản này”.')">Giữ bản này</button>
+      <button class="btn ghost" onclick="toast('Demo: chưa lưu yêu cầu chỉnh tiếp.')">Chỉnh tiếp</button>
+      <button class="btn ghost" onclick="toast('Demo: chưa lưu xác nhận làm tiếp.')">Xác nhận làm tiếp</button>
+    </div>
+  </div>`;
+}
+
+/* ===== Library / Report / Decisions ===== */
+function renderLibrary(){
+  $("#libraryGrid").innerHTML = standards.map(s=>`
+    <div class="card"><span class="badge info">${esc(s.version)}</span>
+      <h3 style="margin-top:10px">${esc(s.name)}</h3>
+      <p class="small muted">${esc(s.desc)}</p>
+      <p class="small">Đã xác nhận học / quyền: ${esc(s.learned)}</p>
+      ${s.url!=="#"?`<a href="${s.url}" target="_blank" rel="noopener">Mở Drive VIDEO MUSE ↗</a>`:`<span class="muted small">Link file thật sẽ gắn khi triển khai.</span>`}
+    </div>`).join("");
+}
+function renderReport(){
+  $("#reportQuota").innerHTML = staff.map(s=>quotaRow(s)).join("");
+  $("#repDone").textContent = doneJobs().length+" việc (mẫu)";
+  $("#repDecide").textContent = pendingJobs().length+" việc";
+  $("#repQuotaLeft").textContent = quotaLeft()+" giây*";
+  $("#quotaLogTable").innerHTML = quotaLogs.map(q=>`<tr><td>${esc(q.time)}</td><td>${esc(q.staff)}</td><td>${esc(q.job)}</td><td>${q.secs}s</td></tr>`).join("");
+}
+function renderDecisions(){
+  $("#decisionGrid").innerHTML = pendingJobs().map(j=>`
+    <div class="card decision">
+      <span class="badge warn">CHỜ NÍ QUYẾT</span>
+      <h3 style="margin-top:10px">${esc(j.title)}</h3>
+      <p class="small muted">👤 ${esc(j.staff)} · ⏱️ ${esc(j.actual)} · Bước ${j.stage}/8: ${PIPELINE[j.stage-1]}</p>
+      <p class="small"><b>Cần ní quyết:</b> ${esc(j.decision)}</p>
+      <button class="btn" onclick="selectJob('${j.id}');showScreen('detail')">Xem chi tiết</button>
+      <button class="btn ghost" onclick="toast('Demo: quyết định chưa được lưu.')">Ghi quyết định (demo)</button>
+    </div>`).join("");
+}
+
+/* ===== Init ===== */
+$("#jobSelect").innerHTML = jobs.map(j=>`<option value="${j.id}">${esc(j.title)} — ${esc(j.staff)}</option>`).join("");
+renderDashboard(); renderBoard(); renderStaff(); renderLibrary(); renderReport(); renderDecisions();
+selectJob("JOB-01");
+</script>
+</body>
+</html>
