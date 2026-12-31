@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quản lý Phòng sản xuất video</title>
+<style>
+:root{--bg:#0f1220;--panel:#171b2e;--panel2:#1e2440;--line:#2b3358;--text:#eef1ff;--muted:#a7b0d6;--accent:#7c6cff;--accent2:#2dd4bf;--warn:#fbbf24;--ok:#34d399}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:radial-gradient(1000px 500px at 80% -10%,#2a2a6e 0,transparent 60%),var(--bg);color:var(--text)}
+a{color:var(--accent2)}header,nav,main{padding-left:24px;padding-right:24px}header{padding-top:22px}
+h1{margin:0 0 8px;font-size:26px}.muted{color:var(--muted)}.small{font-size:13px;line-height:1.55}
+nav{display:flex;gap:8px;flex-wrap:wrap;padding-top:14px;padding-bottom:14px;position:sticky;top:0;background:rgba(15,18,32,.94);z-index:5;border-bottom:1px solid var(--line)}
+button,.btn{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;font-weight:650}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+nav button{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:999px}
+nav button.active{background:var(--accent)}
+main{padding-top:20px;padding-bottom:60px;max-width:1500px;margin:auto}
+section{display:none}section.active{display:block}
+.grid{display:grid;gap:16px}.kpis{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.cols{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:18px}
+.num{font-size:34px;font-weight:800}.label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.board{display:grid;grid-template-columns:repeat(8,minmax(230px,1fr));gap:12px;overflow-x:auto;padding-bottom:12px}
+.col{border:1px solid var(--line);border-radius:14px;padding:12px;min-height:200px;background:rgba(23,27,46,.7)}
+.job{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;cursor:pointer}
+.job b{display:block;margin-bottom:6px}.meta{font-size:12px;color:var(--muted);line-height:1.6}
+input,select,textarea{width:100%;background:#10142a;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;margin:5px 0 12px}
+label{font-size:13px;color:var(--muted)}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+.bar{height:10px;background:#10142a;border:1px solid var(--line);border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.badge{display:inline-block;padding:4px 10px;border-radius:999px;background:#1e2a5a;color:#a5b4fc;font-size:12px;font-weight:700}
+.badge.warn{background:#3b2f06;color:var(--warn)}.badge.ok{background:#06392b;color:var(--ok)}
+#login{max-width:460px;margin:50px auto}.hidden{display:none!important}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111827;border:1px solid var(--line);padding:12px 18px;border-radius:12px;z-index:20}
+@media(max-width:760px){header,nav,main{padding-left:16px;padding-right:16px}}
+</style>
+</head>
+<body>
+<header>
+  <span class="badge ok">ỨNG DỤNG THẬT V1 · VERCEL</span>
+  <h1 style="margin-top:10px">🎬 Quản lý Phòng sản xuất video</h1>
+  <p class="muted">Ní chỉ bảo Leo → Leo chuyển Trưởng phòng video Trợ lý 10 → Trưởng phòng tự phân phối cho nhân sự còn hạn mức. Gói nhất quán đi theo việc khi chuyển người.</p>
+  <p class="small muted" id="sessionInfo">Chưa đăng nhập vai trò.</p>
+</header>
+
+<div id="login" class="card">
+  <h2>Đăng nhập vai trò</h2>
+  <label>Vai trò</label>
+  <select id="loginRole">
+    <option value="cuong">Ní Cương — chủ sở hữu/duyệt</option>
+    <option value="leo">Leo — giám đốc/điều phối</option>
+    <option value="troly10">Trợ lý 10 — Trưởng phòng video</option>
+    <option value="video13">Video 13 — nhân sự</option>
+    <option value="video14">Video 14 — nhân sự</option>
+    <option value="video15">Video 15 — nhân sự</option>
+    <option value="ccode1">CCode1 — hỗ trợ kỹ thuật</option>
+  </select>
+  <label>Mã PIN vai trò</label>
+  <input id="loginPin" type="password" autocomplete="current-password">
+  <button onclick="login()">Đăng nhập</button>
+  <p class="small muted">PIN do chủ dự án cấu hình trong biến môi trường Vercel, không gửi qua chat.</p>
+</div>
+
+<div id="app" class="hidden">
+<nav id="tabs">
+  <button data-screen="dashboard" class="active">Tổng quan</button>
+  <button data-screen="pipeline">Bảng việc · Pipeline 8 bước</button>
+  <button data-screen="staff">Nhân sự &amp; hạn mức</button>
+  <button data-screen="detail">Chi tiết việc</button>
+  <button data-screen="library">Thư viện chuẩn</button>
+  <button data-screen="report">Báo cáo</button>
+  <button data-screen="decisions">Chờ ní quyết</button>
+  <button class="ghost" onclick="logout()">Đăng xuất</button>
+</nav>
+<main>
+  <section id="screen-dashboard" class="active">
+    <div class="grid kpis" id="kpis"></div>
+    <div class="grid cols" style="margin-top:16px">
+      <div class="card"><h3>⚠️ Chờ ní quyết</h3><div id="dashDecisions"></div></div>
+      <div class="card"><h3>👥 Hạn mức còn lại</h3><div id="dashQuota"></div></div>
+    </div>
+  </section>
+
+  <section id="screen-pipeline">
+    <h2>Bảng việc — Pipeline 8 bước</h2>
+    <div class="card" style="margin-bottom:16px">
+      <h3>Tiếp nhận việc từ Leo / Trưởng phòng</h3>
+      <label>Tiêu đề việc</label><input id="newTitle">
+      <label>Brief nguyên văn của ní</label><textarea id="newBrief" rows="3"></textarea>
+      <div class="grid cols">
+        <div><label>Ước tính giây hạn mức</label><input id="newSeconds" type="number" min="0" value="30"></div>
+        <div><label>Năng lực cần (cách nhau dấu phẩy)</label><input id="newSkills" placeholder="podcast, người thật"></div>
+        <div><label>Nhân vật/chủ đề quen (cách nhau dấu phẩy)</label><input id="newFamiliarity" placeholder="podcast, váy trắng"></div>
+      </div>
+      <button onclick="createJob(true)">Tự chọn nhân sự còn hạn mức &amp; tạo việc</button>
+      <span class="small muted">Hệ thống gợi ý/tự chọn theo hạn mức, năng lực, độ quen; Trưởng phòng xác nhận phân phối.</span>
+    </div>
+    <div class="board" id="board"></div>
+  </section>
+
+  <section id="screen-staff">
+    <h2>Nhân sự &amp; hạn mức</h2>
+    <p class="muted small">Số giây seed ban đầu cần đối chiếu sổ thật. Mọi ghi/hoàn giây đều vào QuotaLog.</p>
+    <div class="grid cols" id="staffGrid"></div>
+    <div class="card" style="margin-top:16px">
+      <h3>Ghi tiêu thụ / hoàn hạn mức</h3>
+      <label>Nhân sự</label><select id="quotaStaff"></select>
+      <label>Số giây (âm = hoàn lại)</label><input id="quotaSeconds" type="number" value="10">
+      <label>Ghi chú</label><input id="quotaNote">
+      <button onclick="logQuota()">Ghi QuotaLog</button>
+    </div>
+  </section>
+
+  <section id="screen-detail">
+    <h2>Chi tiết việc &amp; gói nhất quán</h2>
+    <label>Chọn việc</label><select id="jobSelect" onchange="renderDetail()"></select>
+    <div id="jobDetail"></div>
+  </section>
+
+  <section id="screen-library">
+    <h2>Thư viện chuẩn &amp; tài nguyên</h2>
+    <div class="grid cols" id="libraryGrid"></div>
+  </section>
+
+  <section id="screen-report">
+    <h2>Báo cáo từ dữ liệu thật</h2>
+    <div class="grid cols">
+      <div class="card"><h3>Tổng hợp</h3><div id="reportSummary"></div></div>
+      <div class="card"><h3>QuotaLog gần nhất</h3><div id="reportQuota"></div></div>
+    </div>
+  </section>
+
+  <section id="screen-decisions">
+    <h2>Việc đang chờ ní quyết</h2>
+    <div class="grid cols" id="decisionGrid"></div>
+  </section>
+</main>
+</div>
+<div id="toast" class="hidden"></div>
+
+<script>
+let state=null, token=sessionStorage.getItem("videoRoomToken")||"", role=sessionStorage.getItem("videoRoomRole")||"";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const splitTags=s=>s.split(",").map(x=>x.trim()).filter(Boolean);
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.remove("hidden");setTimeout(()=>t.classList.add("hidden"),3500)}
+async function api(action,args={}){
+  const res=await fetch("/api/app",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+token},body:JSON.stringify({action,args})});
+  const data=await res.json(); if(!res.ok) throw new Error(data.error||"Lỗi máy chủ"); return data;
+}
+async function login(){
+  try{
+    const res=await fetch("/api/app",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"login",role:$("#loginRole").value,pin:$("#loginPin").value})});
+    const data=await res.json(); if(!res.ok) throw new Error(data.error||"Đăng nhập thất bại");
+    token=data.token; role=data.role;
+    sessionStorage.setItem("videoRoomToken",token); sessionStorage.setItem("videoRoomRole",role);
+    await load();
+  }catch(e){toast(e.message)}
+}
+function logout(){sessionStorage.clear();location.reload()}
+async function load(){
+  state=await api("getState");
+  $("#login").classList.add("hidden"); $("#app").classList.remove("hidden");
+  $("#sessionInfo").textContent="Đang đăng nhập vai trò: "+role;
+  renderAll();
+}
+function showScreen(name){
+  document.querySelectorAll("section").forEach(s=>s.classList.toggle("active",s.id==="screen-"+name));
+  document.querySelectorAll("#tabs button[data-screen]").forEach(b=>b.classList.toggle("active",b.dataset.screen===name));
+}
+document.querySelectorAll("#tabs button[data-screen]").forEach(b=>b.onclick=()=>showScreen(b.dataset.screen));
+const staffName=id=>(state.staff.find(s=>s.id===id)||{}).name||"Chưa phân công";
+const remaining=s=>Math.max(0,s.quotaSeconds-s.usedSeconds);
+function jobCard(j){
+  return `<div class="job" onclick="selectJob(${j.id})"><b>${esc(j.title)}</b>
+  <div class="meta">👤 ${esc(staffName(j.staffId))}<br>⏱️ ${esc(j.targetDuration||j.estimatedSeconds+" giây")}<br>
+  ${j.needsDecision?"📌 "+esc(j.decisionNeeded):""}<br>${esc(j.assignmentReason||"")}</div></div>`;
+}
+function renderAll(){
+  const pending=state.jobs.filter(j=>j.needsDecision), done=state.jobs.filter(j=>j.stage===8);
+  const left=state.staff.reduce((a,s)=>a+remaining(s),0);
+  $("#kpis").innerHTML=[["Chờ ní quyết",pending.length],["Hoàn thành",done.length],
+    ["Đang chạy",state.jobs.length-done.length],["Giây còn lại",left+"s"]]
+    .map(([l,n])=>`<div class="card"><div class="label">${l}</div><div class="num">${n}</div></div>`).join("");
+  $("#dashDecisions").innerHTML=pending.map(jobCard).join("")||"<p class='muted'>Không có việc chờ quyết.</p>";
+  $("#dashQuota").innerHTML=state.staff.map(s=>`<p><b>${esc(s.name)}</b> — còn ${remaining(s)}/${s.quotaSeconds}s
+    <div class="bar"><i style="width:${s.quotaSeconds?Math.round(s.usedSeconds/s.quotaSeconds*100):0}%"></i></div></p>`).join("");
+  $("#board").innerHTML=state.pipeline.map((p,i)=>{
+    const jobs=state.jobs.filter(j=>j.stage===i+1);
+    return `<div class="col"><h4>${i+1}. ${esc(p)}</h4><div class="meta">${jobs.length} việc</div>
+      ${jobs.map(jobCard).join("")||"<p class='muted small'>Chưa có việc</p>"}</div>`;
+  }).join("");
+  $("#staffGrid").innerHTML=state.staff.map(s=>`<div class="card"><h3>${esc(s.name)}</h3>
+    <p class="small muted">${esc(s.roleTitle)} · ${esc(s.dept)}</p>
+    <p><span class="badge ${remaining(s)?"ok":"warn"}">${esc(s.status)}</span></p>
+    <p class="small">Hạn mức ${s.quotaSeconds}s/7 ngày · Đã dùng ${s.usedSeconds}s · Còn ${remaining(s)}s<br>
+    Reset: ${esc(s.resetDate||"chưa ghi")} · Chuẩn v1: ${s.learnedStandard?"✅":"—"} · Drive: ${s.driveAccess?"✅":"—"}<br>
+    Năng lực: ${esc((s.skills||[]).join(", "))}<br>Độ quen: ${esc((s.familiarityTags||[]).join(", "))}</p>
+    <p class="small muted">${esc(s.note)}</p></div>`).join("");
+  $("#quotaStaff").innerHTML=state.staff.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
+  $("#jobSelect").innerHTML=state.jobs.map(j=>`<option value="${j.id}">${esc(j.title)} — ${esc(staffName(j.staffId))}</option>`).join("");
+  $("#libraryGrid").innerHTML=state.standards.map(s=>`<div class="card"><span class="badge">${esc(s.version)}</span>
+    <h3>${esc(s.name)}</h3><p class="small muted">${esc(s.description)}</p>
+    <p class="small">Đã học/quyền: ${esc(s.learned_by||s.learnedBy||"")}</p>
+    ${s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener">Mở tài nguyên ↗</a>`:""}</div>`).join("");
+  $("#reportSummary").innerHTML=`<table><tbody>
+    <tr><td>Hoàn thành</td><td><b>${done.length}</b></td></tr>
+    <tr><td>Chờ ní quyết</td><td><b>${pending.length}</b></td></tr>
+    <tr><td>Tổng giây còn lại</td><td><b>${left}s</b></td></tr>
+    <tr><td>QuotaLog</td><td><b>${state.quotaLogs.length} dòng</b></td></tr></tbody></table>`;
+  $("#reportQuota").innerHTML=state.quotaLogs.slice(0,20).map(q=>
+    `<p class="small">${esc(staffName(q.staff_id))}: <b>${q.seconds}s</b> — ${esc(q.note)}</p>`).join("");
+  $("#decisionGrid").innerHTML=pending.map(j=>`<div class="card"><span class="badge warn">CHỜ NÍ QUYẾT</span>
+    <h3>${esc(j.title)}</h3><p class="small muted">👤 ${esc(staffName(j.staffId))}</p>
+    <p class="small"><b>Cần ní quyết:</b> ${esc(j.decisionNeeded)}</p>
+    <button onclick="selectJob(${j.id})">Xem chi tiết</button>
+    ${role==="cuong"?`<input id="decision-${j.id}" placeholder="Quyết định của ní">
+      <button onclick="recordDecision(${j.id})">Ghi quyết định</button>`:""}
+    </div>`).join("")||"<p class='muted'>Không có việc chờ quyết.</p>";
+  renderDetail();
+}
+function selectJob(id){$("#jobSelect").value=id;showScreen("detail");renderDetail()}
+function currentJob(){return state.jobs.find(j=>j.id===Number($("#jobSelect").value))||state.jobs[0]}
+function renderDetail(){
+  const j=currentJob(); if(!j){$("#jobDetail").innerHTML="<p class='muted'>Chưa có việc.</p>";return}
+  const p=j.consistencyPack||{};
+  $("#jobDetail").innerHTML=`<div class="grid cols">
+   <div class="card"><span class="badge">Bước ${j.stage}/8 · ${esc(state.pipeline[j.stage-1])}</span>
+    <h2>${esc(j.title)}</h2>
+    <label>Nhân sự</label><select id="dStaff">${state.staff.map(s=>`<option value="${esc(s.id)}" ${s.id===j.staffId?"selected":""}>${esc(s.name)}</option>`).join("")}</select>
+    <label>Bước pipeline</label><select id="dStage">${state.pipeline.map((p,i)=>`<option value="${i+1}" ${j.stage===i+1?"selected":""}>${i+1}. ${esc(p)}</option>`).join("")}</select>
+    <label>Brief nguyên văn</label><textarea id="dBrief" rows="4">${esc(j.brief)}</textarea>
+    <label>Tài liệu/link</label><textarea id="dDocs" rows="2">${esc(j.docLinks)}</textarea>
+    <label>Kế hoạch cảnh</label><textarea id="dScenes" rows="3">${esc(j.scenePlan)}</textarea>
+    <label>QC</label><textarea id="dQc" rows="3">${esc(j.qcNotes)}</textarea>
+    <label>Tên file Drive</label><input id="dDriveName" value="${esc(j.driveFileName)}">
+    <label>Link Drive</label><input id="dDriveLink" value="${esc(j.driveLink)}">
+    <button onclick="saveJob()">Lưu chi tiết việc</button></div>
+   <div class="card"><h3>🎒 Gói nhất quán đi theo việc</h3>
+    ${[["characterReference","Ảnh tham chiếu nhân vật"],["originalBrief","Brief nguyên văn"],
+       ["scriptStoryboard","Kịch bản/phân cảnh"],["standardPrompt","Prompt chuẩn"],
+       ["voiceDialogue","Giọng/thoại"],["captions","Chữ/phụ đề"],["style","Phong cách"],
+       ["qcNotes","QC"]].map(([k,l])=>`<label>${l}</label><textarea id="pack-${k}" rows="2">${esc(p[k]||"")}</textarea>`).join("")}
+    <p class="small muted">Chuyển người thực thi vẫn giữ nguyên gói này để video đồng bộ như một người làm.</p>
+    <h3>Lịch sử</h3>${state.history.filter(h=>Number(h.job_id)===j.id).map(h=>`<p class="small">${esc(h.actor)}: ${esc(h.text)}</p>`).join("")}
+   </div></div>`;
+}
+async function createJob(autoAssign){
+  try{
+    const brief=$("#newBrief").value;
+    const result=await api("createJob",{job:{
+      title:$("#newTitle").value,brief,source:"Leo",stage:1,autoAssign,
+      estimatedSeconds:Number($("#newSeconds").value||0),
+      targetDuration:$("#newSeconds").value+" giây",
+      requiredSkills:splitTags($("#newSkills").value),
+      familiarityTags:splitTags($("#newFamiliarity").value),
+      consistencyPack:{originalBrief:brief,style:"Theo Chuẩn video người thật v1"}
+    }});
+    toast("Đã tạo việc, phân công "+staffName(result.staffId)); await load();
+  }catch(e){toast(e.message)}
+}
+async function saveJob(){
+  const j=currentJob(), pack={};
+  ["characterReference","originalBrief","scriptStoryboard","standardPrompt","voiceDialogue","captions","style","qcNotes"]
+    .forEach(k=>pack[k]=$("#pack-"+k).value);
+  try{
+    await api("updateJob",{job:{...j,staffId:$("#dStaff").value,stage:Number($("#dStage").value),
+      brief:$("#dBrief").value,docLinks:$("#dDocs").value,scenePlan:$("#dScenes").value,
+      qcNotes:$("#dQc").value,driveFileName:$("#dDriveName").value,driveLink:$("#dDriveLink").value,
+      consistencyPack:pack}});
+    toast("Đã lưu việc và gói nhất quán"); await load();
+  }catch(e){toast(e.message)}
+}
+async function logQuota(){
+  try{
+    await api("logQuota",{staffId:$("#quotaStaff").value,jobId:null,
+      seconds:Number($("#quotaSeconds").value),note:$("#quotaNote").value});
+    toast("Đã ghi QuotaLog"); await load();
+  }catch(e){toast(e.message)}
+}
+async function recordDecision(id){
+  try{
+    await api("recordDecision",{jobId:id,decision:$("#decision-"+id).value});
+    toast("Đã ghi quyết định của ní"); await load();
+  }catch(e){toast(e.message)}
+}
+if(token) load().catch(()=>{sessionStorage.clear()});
+</script>
+</body>
+</html>

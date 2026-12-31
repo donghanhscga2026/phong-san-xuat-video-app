@@ -1,0 +1,16 @@
+{
+  "dependencies": {
+    "@vercel/blob": "^2.0.0"
+  },
+  "description": "Ứng dụng quản lý vận hành Phòng sản xuất video v1 trên Vercel",
+  "engines": {
+    "node": ">=20"
+  },
+  "name": "phong-san-xuat-video-app",
+  "private": true,
+  "scripts": {
+    "check": "node --check src/model.js && node --check test/model.test.js && node --check api/app.js",
+    "test": "node --test"
+  },
+  "version": "1.0.0"
+}
