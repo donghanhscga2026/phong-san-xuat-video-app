@@ -247,7 +247,7 @@ async function handleAction(state, role, action, args, sessionStaffId) {
       actualDuration: input.actualDuration || "",
       estimatedSeconds: input.estimatedSeconds || 0,
       frame: input.frame || "", deadline: input.deadline || "",
-      brief: input.brief || "", docLinks: input.docLinks || "",
+      brief: input.brief || "", referenceLinks: input.referenceLinks || "", docLinks: input.docLinks || "", blocker: input.blocker || "", unverifiedPoints: input.unverifiedPoints || "", headQc: input.headQc || "",
       scenePlan: input.scenePlan || "", qcNotes: input.qcNotes || "",
       driveFileName: input.driveFileName || "",
       driveLink: input.driveLink || DRIVE_URL,
