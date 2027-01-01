@@ -174,22 +174,38 @@ async function loadState() {
     dispatchStatus: item.needsDecision ? "returned_to_head" : "awaiting_leo_dispatch",
     assignmentHistory: [], ...item,
   }));
-  if (!state.jobs.some((job) => String(job.title || "").toLowerCase().includes("thắp hương"))) {
+  const thapHuong = state.jobs.find((job) => String(job.title || "").toLowerCase().includes("thắp hương"));
+  if (thapHuong && !thapHuong.driveLink) {
+    Object.assign(thapHuong, {
+      stage: 7, dispatchStatus: "staff_reported",
+      brief: "Video 15 đã hoàn thành video thắp hương quy trình 6 bước, dọc 9:16 khoảng 20 giây; chờ ní xem quyết giữ/chỉnh.",
+      driveFileName: "thap-huong-quy-trinh-6-buoc-20s.mp4",
+      driveLink: "https://drive.google.com/file/d/1cFzXVqUJwUfHQZwW8DwEpqFH6RB1R3Tf/view?usp=drivesdk",
+      actualDuration: "20,00 giây", frame: "dọc 720×1280, 24fps, có âm thanh, khoảng 5,5 MB",
+      headQc: "Trợ lý 10 QC ĐẠT", needsDecision: true,
+      decisionNeeded: "Chờ ní xem quyết giữ/chỉnh",
+      blocker: "Hạn mức của Video 15 chưa xác minh.",
+      unverifiedPoints: "Hạn mức/reset của Video 15 chưa xác minh; chưa nghe âm thanh/thoại từng chữ.",
+      updatedAt: new Date().toISOString(),
+    });
+    await saveState(state);
+  }
+  if (!thapHuong) {
     const nextId = Math.max(0, ...state.jobs.map((job) => Number(job.id) || 0)) + 1;
     state.jobs.push({
-      id: nextId, title: "Test thắp hương", staffId: "video-15", stage: 4,
+      id: nextId, title: "Test thắp hương", staffId: "video-15", stage: 7,
       dispatchStatus: "claimed_by_staff", claimedBy: "video-15",
       coordinator: "Leo chuyển yêu cầu của ní",
       assignedBy: "Trợ lý 10 lập brief và quyết phân công",
       backupStaff: "Dự phòng Video 14, sau đó Video 13",
       assignmentReason: "Video 15 làm chính; dự phòng Video 14 rồi Video 13. Hạn mức Video 15 chưa xác minh.",
-      brief: "Việc test thắp hương đang chạy: Video 15 đã nhận 2 ảnh tham chiếu và đang sản xuất video dọc 9:16 khoảng 20 giây.",
+      brief: "Video 15 đã hoàn thành video thắp hương quy trình 6 bước; chờ ní xem quyết giữ/chỉnh.",
       referenceLinks: "2 ảnh tham chiếu đã chuyển cho Video 15 (chưa có link công khai trên ứng dụng).",
       targetDuration: "khoảng 20 giây", frame: "9:16", estimatedSeconds: 20,
       blocker: "Hạn mức của Video 15 chưa xác minh.",
-      unverifiedPoints: "Hạn mức/reset của Video 15 chưa xác minh; đầu ra Drive/QC chưa nộp.",
-      headQc: "", qcNotes: "", driveLink: "", driveFileName: "", actualDuration: "",
-      needsDecision: false, decisionNeeded: "", decision: "",
+      unverifiedPoints: "Hạn mức/reset của Video 15 chưa xác minh; chưa nghe âm thanh/thoại từng chữ.",
+      headQc: "Trợ lý 10 QC ĐẠT", qcNotes: "", driveLink: "https://drive.google.com/file/d/1cFzXVqUJwUfHQZwW8DwEpqFH6RB1R3Tf/view?usp=drivesdk", driveFileName: "thap-huong-quy-trinh-6-buoc-20s.mp4", actualDuration: "20,00 giây", frame: "dọc 720×1280, 24fps, có âm thanh, khoảng 5,5 MB",
+      needsDecision: true, decisionNeeded: "Chờ ní xem quyết giữ/chỉnh", decision: "",
       consistencyPack: {
         characterReference: "2 ảnh tham chiếu đã nhận",
         originalBrief: "Test thắp hương, video dọc 9:16 khoảng 20 giây",
