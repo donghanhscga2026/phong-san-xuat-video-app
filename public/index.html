@@ -89,6 +89,7 @@ label{font-size:13px;color:var(--muted)}table{width:100%;border-collapse:collaps
   <button data-screen="report">Báo cáo</button>
   <button data-screen="decisions">Chờ ní quyết</button>
   <button data-screen="queue">Hàng chờ của tôi</button>
+  <button onclick="enableNotifications()">Bật thông báo việc mới</button>
   <button class="ghost" onclick="logout()">Đăng xuất</button>
 </nav>
 <main>
@@ -217,7 +218,7 @@ const quotaLabel=s=>s.quotaVerified?`còn ${remaining(s)}/${s.quotaSeconds}s`:"h
 function jobCard(j){
   return `<div class="job" onclick="selectJob(${j.id})"><b>${esc(j.title)}</b>
   <div class="meta">👤 ${esc(staffName(j.staffId))}<br>⏱️ ${esc(j.targetDuration||j.estimatedSeconds+" giây")}<br>
-  ${j.needsDecision?"📌 "+esc(j.decisionNeeded):""}<br>${esc(dispatchLabels[j.dispatchStatus]||"⏳ Chờ Leo chuyển việc")}<br>${esc(j.assignmentReason||"")}</div></div>`;
+  ${j.needsDecision?"📌 "+esc(j.decisionNeeded):""}<br>${esc(dispatchLabels[j.dispatchStatus]||"⏳ Chờ Leo chuyển việc")}<br>${esc(j.assignmentReason||"")}${j.coordinator?"<br>🧭 "+esc(j.coordinator):""}${j.assignedBy?"<br>📌 "+esc(j.assignedBy):""}${j.backupStaff?"<br>🔁 "+esc(j.backupStaff):""}${j.blocker?"<br>⚠️ "+esc(j.blocker):""}</div></div>`;
 }
 function renderAll(){
   const pending=state.jobs.filter(j=>j.needsDecision), done=state.jobs.filter(j=>j.stage===8);
@@ -418,6 +419,22 @@ async function reportJob(id){
     await load();showScreen("queue");await loadQueue();
   }catch(e){toast(e.message)}
 }
+let knownJobIds=new Set();
+async function enableNotifications(){
+  if("Notification" in window) await Notification.requestPermission();
+  toast("Đã bật kiểm tra việc mới mỗi 60 giây khi ứng dụng đang mở");
+}
+setInterval(async()=>{
+  if(!token||!state) return;
+  const before=new Set(state.jobs.map(j=>j.id));
+  await load();
+  const fresh=state.jobs.filter(j=>!before.has(j.id));
+  fresh.forEach(j=>{
+    toast("Việc mới: "+j.title);
+    if("Notification" in window&&Notification.permission==="granted")
+      new Notification("Việc mới trên Phòng sản xuất video",{body:j.title});
+  });
+},60000);
 if(token) load().catch(()=>{sessionStorage.clear()});
 </script>
 </body>
