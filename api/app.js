@@ -174,6 +174,63 @@ async function loadState() {
     dispatchStatus: item.needsDecision ? "returned_to_head" : "awaiting_leo_dispatch",
     assignmentHistory: [], ...item,
   }));
+  if (!state.jobs.some((job) => String(job.title || "").toLowerCase().includes("thắp hương"))) {
+    const nextId = Math.max(0, ...state.jobs.map((job) => Number(job.id) || 0)) + 1;
+    state.jobs.push({
+      id: nextId, title: "Test thắp hương", staffId: "video-15", stage: 4,
+      dispatchStatus: "claimed_by_staff", claimedBy: "video-15",
+      coordinator: "Leo chuyển yêu cầu của ní",
+      assignedBy: "Trợ lý 10 lập brief và quyết phân công",
+      backupStaff: "Dự phòng Video 14, sau đó Video 13",
+      assignmentReason: "Video 15 làm chính; dự phòng Video 14 rồi Video 13. Hạn mức Video 15 chưa xác minh.",
+      brief: "Việc test thắp hương đang chạy: Video 15 đã nhận 2 ảnh tham chiếu và đang sản xuất video dọc 9:16 khoảng 20 giây.",
+      referenceLinks: "2 ảnh tham chiếu đã chuyển cho Video 15 (chưa có link công khai trên ứng dụng).",
+      targetDuration: "khoảng 20 giây", frame: "9:16", estimatedSeconds: 20,
+      blocker: "Hạn mức của Video 15 chưa xác minh.",
+      unverifiedPoints: "Hạn mức/reset của Video 15 chưa xác minh; đầu ra Drive/QC chưa nộp.",
+      headQc: "", qcNotes: "", driveLink: "", driveFileName: "", actualDuration: "",
+      needsDecision: false, decisionNeeded: "", decision: "",
+      consistencyPack: {
+        characterReference: "2 ảnh tham chiếu đã nhận",
+        originalBrief: "Test thắp hương, video dọc 9:16 khoảng 20 giây",
+        scriptStoryboard: "", standardPrompt: "", voiceDialogue: "",
+        captions: "", style: "Dọc 9:16", qcNotes: "",
+      },
+      assignmentHistory: [{
+        staffId: "video-15", fromStaffId: null,
+        reason: "Trợ lý 10 quyết phân công Video 15 làm chính; dự phòng Video 14 rồi Video 13",
+        at: new Date().toISOString(),
+      }],
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+    });
+    await saveState(state);
+  }
+
+  const recentJobs = [
+    {title:"Chạy bộ lớp 97 — bản 10 giây",staffId:"video-14",stage:8,assignedBy:"Trợ lý 10 phân công Video 14 làm chính; Leo chuyển việc thủ công qua chat",brief:"Hoàn thành, Trợ lý 10 QC ĐẠT, đã chuyển đăng nhóm lớp; thầy phản hồi khá ok rồi yêu cầu bản dài hơn.",driveFileName:"video14-chay-bo-toi-yeu-ha-noi.mp4",driveLink:"https://drive.google.com/file/d/1RqsATnEbXhiDVjVE5HD2NWyNJXrCU-8x/view?usp=drivesdk",actualDuration:"10,00 giây",frame:"dọc 720×1280, 24fps, có âm thanh",headQc:"Trợ lý 10 QC ĐẠT",unverifiedPoints:"Dung lượng khoảng 32,9 MB; chưa nghe âm thanh từng chữ; hạn mức chưa xác minh."},
+    {title:"Chạy bộ lớp 97 — bản dài 30 giây",staffId:"video-15",stage:7,assignedBy:"Trợ lý 10 phân công Video 14, xoay dự phòng Video 13 rồi Video 15; Video 15 hoàn thành; Leo chuyển thủ công qua chat",brief:"Hoàn thành/nộp Drive, chờ ní quyết sửa tiếp vì mối nối giây 10 cắt cứng và góc biển lặp lại. Đoạn mới riêng 20 giây: chay-bo-lop97-doan-20s-zalo.mp4 https://drive.google.com/file/d/1uCpUU7ypy75nRXVpzQ3EdgGXmyzaXoex/view?usp=drivesdk",driveFileName:"chay-bo-lop97-ban-dai-30s-zalo.mp4",driveLink:"https://drive.google.com/file/d/1g3QN6Wa_PIHLwU9Sg5g4IodE20sALeUn/view?usp=drivesdk",actualDuration:"30,00 giây",frame:"dọc 720×1280, 24fps, có âm thanh, khoảng 12,91 MB",needsDecision:true,decisionNeeded:"Chờ ní quyết sửa tiếp mối nối giây 10 và góc biển lặp lại",unverifiedPoints:"Hạn mức chưa xác minh."},
+    {title:"Sửa chạy bộ liền mạch + high-five + thông điệp năm mới",staffId:"video-15",stage:7,assignedBy:"Trợ lý 10 quyết Video 15 làm chính, xoay Video 14 rồi Video 13 nếu vướng; Leo chuyển gói thủ công cho Video 15",brief:"Đã hoàn thành/nộp Drive, chờ ní xem/nghe quyết giữ/chỉnh. QC Leo: một cú máy liên tục, không cắt cứng/lặp cảnh, biển Tôi Yêu HÀ NỘI mở đầu đúng chữ, lia ra rõ mặt, high-five rõ khoảng giây 19–20, chữ kết đúng thông điệp năm mới.",driveFileName:"chay-bo-lop97-lien-mach-30s-zalo.mp4",driveLink:"https://drive.google.com/file/d/1oE7qf8nFijuK_fr6_F9Nd32dqE4lAfM9/view?usp=drivesdk",actualDuration:"30,00 giây",frame:"dọc 720×1280, 24fps, có âm thanh, khoảng 12,13 MB",needsDecision:true,decisionNeeded:"Chờ ní xem/nghe quyết giữ/chỉnh",headQc:"QC Trưởng phòng riêng: chưa xác minh",unverifiedPoints:"Chưa có transcript thoại cuối đối chiếu từng chữ; hạn mức chưa xác minh."},
+    {title:"Podcast Muse AI Thực Chiến — 30 giây đầu",staffId:"video-13",stage:7,assignedBy:"Leo giao trực tiếp trước khi vận hành Trưởng phòng trên ứng dụng",brief:"Video 13 hoàn thành phần đầu, phần 0:30–4:40 chờ ní xác nhận làm tiếp. Video 13 tối 31/12 báo công cụ tạo video không khả dụng lâu dài cho tài khoản ở quốc gia/khu vực hiện tại, yêu cầu không thử lại, đã dừng tạo video.",driveFileName:"Muse-AI-Thuc-Chien-Tap1-30s-dau-ni-Cuong.mp4",driveLink:"https://drive.google.com/file/d/1Rm8iS2UjODMi6Yl-cUBUKjj9bLfpx9r-/view?usp=drivesdk",actualDuration:"29,42 giây",frame:"dọc 1080×1920",needsDecision:true,decisionNeeded:"Chờ ní xác nhận làm tiếp phần 0:30–4:40",unverifiedPoints:"Thoại bám sát mẫu, chưa cam kết nguyên văn từng chữ; hạn mức chưa xác minh."},
+    {title:"Váy trắng 2026–2027 v3",staffId:"video-14",stage:7,assignedBy:"Leo giao trực tiếp",brief:"Hoàn thành, chờ ní xem quyết chỉnh.",driveFileName:"video14-2026-2027-vay-trang-v3.mp4",driveLink:"https://drive.google.com/file/d/1R28WIWbCfAkLbdS1K02LHTVZbpSZlZYm/view?usp=drivesdk",actualDuration:"khoảng 10 giây",frame:"dọc 9:16",needsDecision:true,decisionNeeded:"Chờ ní xem quyết chỉnh",unverifiedPoints:"Ngoái đầu khoảng 0,9 giây, hào quang thoáng qua giây 3,5–5 còn; hạn mức chưa xác minh."},
+    {title:"Sinh nhật chị Hải Bình v2",staffId:"video-14",stage:7,assignedBy:"Leo giao trực tiếp",brief:"Hoàn thành, chờ ní nghe lại thoại/hát trước khi gửi.",driveFileName:"video14-sinh-nhat-chi-hai-binh-v2.mp4",driveLink:"https://drive.google.com/file/d/1sbSoC9GYHtf86st_-_c0CFqdrjF9cViv/view?usp=drivesdk",actualDuration:"24,00 giây",frame:"1080×1440 (3:4)",needsDecision:true,decisionNeeded:"Chờ ní nghe lại thoại/hát trước khi gửi",unverifiedPoints:"Thoại/hát chưa nghe kiểm chứng từng chữ; hạn mức chưa xác minh."},
+  ];
+  for (const item of recentJobs) {
+    if (!state.jobs.some((job) => job.title === item.title)) {
+      const nextId = Math.max(0, ...state.jobs.map((job) => Number(job.id) || 0)) + 1;
+      state.jobs.push({
+        id: nextId, dispatchStatus: "staff_reported",
+        coordinator: "Leo chuyển yêu cầu của ní thủ công qua chat",
+        backupStaff: "", assignmentReason: "Ghi bổ sung từ dữ liệu nguồn Leo cung cấp; chưa phải quy trình tự động.",
+        referenceLinks: "", targetDuration: item.actualDuration, estimatedSeconds: 0,
+        blocker: "Hạn mức chưa xác minh; chưa có cập nhật trực tiếp của nhân sự/Trưởng phòng trên ứng dụng.",
+        qcNotes: "", decision: "", consistencyPack: {}, assignmentHistory: [],
+        needsDecision: false, decisionNeeded: "", headQc: "",
+        createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+        ...item,
+      });
+      await saveState(state);
+    }
+  }
   return state;
 }
 
